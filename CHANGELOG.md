@@ -1,0 +1,72 @@
+# Changelog
+
+## Unreleased · Si100 bug fix layers and restyled code
+- Same layout for all Si100 scripts: settings, model table, shared build code
+- Error if `TOTAL_LAYERS` < 5; outputs unchanged
+- Added this changelog
+
+## 2026-11-26 · `f2486f6` · Figure changes
+
+## 2026-11-26 · `8e9cc0d` · Final changes
+- README updates for all folders
+
+## 2026-11-26 · `77d3691` · Final changes
+- Added LICENSE and `requirements-mace.txt`
+
+## 2026-11-26 · `c872997` · Final changes
+- MACE scripts: comments on settings, removed unused BFGS import
+
+## 2026-11-26 · `18ba612` · Final changes
+- Comments on settings and tables in all generators
+
+## 2026-11-26 · `5fcf673` · Final changes
+- Removed `miwa_from_table.py`
+
+## 2026-11-26 · `57b98d5` · Final changes
+- Renamed all scripts to plain names (`p2x1a.py`, `kumpf_c8x2.py`, `si111_2x1.py`, ...)
+- Updated MACE and validator paths
+
+## 2026-11-24 · `1b39d93` · Updated images from rendering
+- Removed `render_figures.py`
+
+## 2026-11-23 · `1788960` · Added figures script
+
+## 2026-11-23 · `64bb9dc` · MACE updates
+- InAs saved as one cell instead of 2x2
+
+## 2026-11-21 · `b057dd4` · Simplified and added Si111 layers
+- `TOTAL_LAYERS` setting for Si111
+
+## 2026-11-16 · `7b6a7ab` · Cleaned up Si100, added 10 Å vacuum
+
+## 2026-11-16 · `f00ffe9` · Standardized Kumpf output names, removed obsolete exports
+
+## 2026-11-14 · `ba7c353` · Cleaned up and updated InAs structure
+- Si100: one script per reconstruction instead of separate five-layer and bulk versions
+- Renamed Miwa scripts and MACE folder
+
+## 2026-11-11 · `d71f1f2` · MACE updates for InAs and settings
+- Added Miwa validator and MACE runs for both InAs models
+
+## 2026-11-10 · `53d5ee9` · README updates
+
+## 2026-11-10 · `f658a83` · Updated Miwa InAs reconstruction and MACE models
+- Full Miwa model built from Fig. 3, saved as `miwa_array.npz`
+
+## 2026-11-08 · `fb021bf` · Added Miwa reconstruction, snapshot of current surface models
+
+## 2026-11-04 · `06202bc` · Added preliminary InAs structure
+- Kumpf c(8x2) from Table I
+
+## 2026-11-01 · `7dc5dde` · MACE updates
+- Added MACE relaxations for Si100 and Si111
+
+## 2026-10-23 · `e10a638` · Added Si111 models, updated READMEs
+
+## 2026-10-06 · `3137b8d` · Simplified Si100 comparison wording
+
+## 2026-10-06 · `7c70d6a` · Separated Si100 generation from validation
+- Added `validate_si100.py`
+
+## 2026-09-27 · `83a6d2e` · Added initial Si100 models
+- p(2x1)s, p(2x1)a, p(2x2), c(4x2), five-layer and bulk versions
