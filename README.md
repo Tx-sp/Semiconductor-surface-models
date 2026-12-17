@@ -11,6 +11,7 @@ Atomic models of reconstructed Si, Ge and InAs surfaces, built from published st
 | Ge(100) | c(4x2), p(2x1)s, p(2x1)a | Ferrer et al. (1995), Rossmann et al. (1992) | [Ge100](Ge100/README.md) |
 | InAs(001) | c(8x2) | Kumpf et al. (2001) | [InAs](InAs/README.md) |
 | InAs(001) | zeta(4x2) | Miwa et al. (2003) | [InAs](InAs/README.md) |
+| InAs(001) | beta2(2x4), As-rich | Göthelid et al. (1999) | [InAs](InAs/README.md) |
 
 Each folder has the generator scripts and an `output/` folder with the saved structures (`.extxyz`, `.traj`, and `.cif` for InAs). Every model is one surface cell with 10 Å vacuum on each side and a bare bottom.
 
@@ -33,6 +34,7 @@ python Ge100/p2x1a.py
 python InAs/kumpf_c8x2.py
 python InAs/miwa_array.py
 python InAs/miwa_zeta4x2.py
+python InAs/gothelid_beta2_2x4.py
 ```
 
 The settings are at the top of each script. `TOTAL_LAYERS` changes how many layers the slab has; the extra layers are ideal bulk added at the bottom. The ASE viewer opens after saving; set `SHOW_GUI = False` to only save the files.
@@ -44,6 +46,7 @@ python Si100/validate_si100.py
 python Si111/validate_si111.py
 python Ge100/validate_ge100.py
 python InAs/validate_miwa.py
+python InAs/validate_gothelid.py
 ```
 
 These print the bond lengths (and buckling angles for Si(100)) of the model next to the values in the paper.
@@ -60,6 +63,7 @@ The `MACE/` folder has one `relax.py` per model. Each one relaxes the saved mode
 - S. Ferrer et al., Phys. Rev. Lett. 75, 1771 (1995). https://doi.org/10.1103/PhysRevLett.75.1771
 - C. Kumpf et al., Phys. Rev. B 64, 075307 (2001). https://doi.org/10.1103/PhysRevB.64.075307
 - R. H. Miwa et al., Surf. Sci. 542, 101 (2003). https://doi.org/10.1016/S0039-6028(03)00955-5
+- M. Göthelid et al., Phys. Rev. B 59, 15285 (1999). https://doi.org/10.1103/PhysRevB.59.15285
 
 ## License
 

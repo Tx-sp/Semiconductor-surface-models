@@ -31,3 +31,14 @@ python InAs/validate_miwa.py
 ```
 
 The model is saved as `InAs/output/miwa_zeta4x2.extxyz`, `.traj` and `.cif`. The validator compares six bonds with Fig. 3 and accepts differences up to 0.03 Å.
+
+## beta2(2x4), Göthelid et al.
+
+Source: M. Göthelid et al., Phys. Rev. B 59, 15285 (1999). https://doi.org/10.1103/PhysRevB.59.15285
+
+The As-rich beta2(2x4) model is built from the 9 atoms of Table I (surface x-ray diffraction), with the mirror y -> 3/4 - y and the dimer partners; layers below the four tabulated ones are ideal bulk. The y shift of In(11) is used as printed (0.75 - 0.011), although it gives an As(10)-In(11) bond of 2.98 Å against 2.61 Å in Table II, which suggests a sign error; 0.75 + 0.011 would give 2.69 Å.
+
+```
+python InAs/gothelid_beta2_2x4.py
+python InAs/validate_gothelid.py
+```
