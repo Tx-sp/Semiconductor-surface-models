@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased · Ge(100) c(4x2)
+- Added `Ge100/c4x2.py` from Table I of Ferrer et al. (1995), with `A0` and `TOTAL_LAYERS` settings
+- Added `Ge100/validate_ge100.py` (dimer bond, tilt, zigzag, bond distortion)
+
 ## Unreleased · Si100 bug fix layers and restyled code
 - Same layout for all Si100 scripts: settings, model table, shared build code
 - Error if `TOTAL_LAYERS` < 5; outputs unchanged

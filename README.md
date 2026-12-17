@@ -1,6 +1,6 @@
 # Reconstructed Semiconductor Surfaces
 
-Atomic models of reconstructed Si and InAs surfaces, built from published structural data with the Atomic Simulation Environment (ASE). The models were made for my bachelor's thesis at Aalto University (2026) and are meant as starting geometries for DFT and machine-learning calculations.
+Atomic models of reconstructed Si, Ge and InAs surfaces, built from published structural data with the Atomic Simulation Environment (ASE). The models were made for my bachelor's thesis at Aalto University (2026) and are meant as starting geometries for DFT and machine-learning calculations.
 
 ## Models
 
@@ -8,6 +8,7 @@ Atomic models of reconstructed Si and InAs surfaces, built from published struct
 | --- | --- | --- | --- |
 | Si(100) | p(2x1)s, p(2x1)a, p(2x2), c(4x2) | Ramstad et al. (1995) | [Si100](Si100/README.md) |
 | Si(111) | (2x1) modified Pandey chain | Xu et al. (2004) | [Si111](Si111/README.md) |
+| Ge(100) | c(4x2) | Ferrer et al. (1995) | [Ge100](Ge100/README.md) |
 | InAs(001) | c(8x2) | Kumpf et al. (2001) | [InAs](InAs/README.md) |
 | InAs(001) | zeta(4x2) | Miwa et al. (2003) | [InAs](InAs/README.md) |
 
@@ -26,6 +27,7 @@ This is enough for building and checking the models. MACE is only needed for the
 ```
 python Si100/p2x1s.py
 python Si111/si111_2x1.py
+python Ge100/c4x2.py
 python InAs/kumpf_c8x2.py
 python InAs/miwa_array.py
 python InAs/miwa_zeta4x2.py
@@ -38,6 +40,7 @@ The settings are at the top of each script. `TOTAL_LAYERS` changes how many laye
 ```
 python Si100/validate_si100.py
 python Si111/validate_si111.py
+python Ge100/validate_ge100.py
 python InAs/validate_miwa.py
 ```
 
@@ -51,6 +54,7 @@ The `MACE/` folder has one `relax.py` per model. Each one relaxes the saved mode
 
 - A. Ramstad, G. Brocks, and P. J. Kelly, Phys. Rev. B 51, 14504 (1995). https://doi.org/10.1103/PhysRevB.51.14504
 - G. Xu et al., Phys. Rev. B 70, 045307 (2004). https://doi.org/10.1103/PhysRevB.70.045307
+- S. Ferrer et al., Phys. Rev. Lett. 75, 1771 (1995). https://doi.org/10.1103/PhysRevLett.75.1771
 - C. Kumpf et al., Phys. Rev. B 64, 075307 (2001). https://doi.org/10.1103/PhysRevB.64.075307
 - R. H. Miwa et al., Surf. Sci. 542, 101 (2003). https://doi.org/10.1016/S0039-6028(03)00955-5
 
