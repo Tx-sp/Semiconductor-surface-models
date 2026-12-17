@@ -1,18 +1,21 @@
 # Ge(100)
 
-Source: S. Ferrer, X. Torrelles, V. H. Etgens, H. A. van der Vegt, and P. Fajardo, Phys. Rev. Lett. 75, 1771 (1995). https://doi.org/10.1103/PhysRevLett.75.1771
-
-| Script | Reconstruction | Data | Atoms (7 layers) |
+| Script | Reconstruction | Source | Atoms (default layers) |
 | --- | --- | --- | ---: |
-| `c4x2.py` | c(4x2), alternating buckled dimers | Table I | 56 |
+| `c4x2.py` | c(4x2), alternating buckled dimers | Ferrer et al. (1995), Table I | 56 (7) |
+| `p2x1s.py` | p(2x1), symmetric dimers | Rossmann et al. (1992), Table 2 | 24 (12) |
+| `p2x1a.py` | p(2x1), buckled dimers | Rossmann et al. (1992), Table 3 | 24 (12) |
 
-Table I gives eight nonequivalent atoms from a surface x-ray diffraction fit at 150 K: the dimer layer and three layers below it. The coordinates are fractions of the rectangular c(4x2) cell (a1 = 4a along the dimer bond, a2 = 2a along the dimer row, a = A0/sqrt(2)), and z is in units of A0. The full four layers (32 atoms) follow from the p2mm mirrors x -> 1 - x and y -> 1 - y and the centering (+1/2, +1/2). Any layers below the fourth are ideal bulk, stepped down by A0/4 from the mean height of layer 4. Atom tags give the layer number, counted from the top, and the `ferrer_atom` array gives the Table I atom number (0 for ideal bulk).
+All three models are built from surface x-ray diffraction coordinates; the c(4x2) cell is made from the 8 tabulated atoms with the p2mm mirrors and centering, and the (2x1) cells from the 10 tabulated layers with the x mirror. The p(2x1)a model is one dimer orientation of the statistical model (1a with the mirrored 1b, and 2a with the mirrored 2b). Rossmann et al. give error bars of about 0.6 Å on the bond lengths, so the deeper layers of the (2x1) models are not exact.
 
-Settings: `TOTAL_LAYERS = 7` (at least 4) and `A0 = 5.658` Å, the bulk value used in the paper. The cell and all positions scale with `A0`, so the model can be matched to the lattice constant of a DFT functional or MLIP.
+Layers below the tabulated ones are ideal bulk, and the cell and positions scale with `A0` (5.658 Å).
 
 ```
 python Ge100/c4x2.py
 python Ge100/validate_ge100.py
 ```
 
-The generator saves `Ge100/output/c4x2.extxyz` and `.traj`. The validator prints the dimer bond length, dimer tilt angle, zigzag amplitude of the dimer rows and largest bond distortion next to the values stated in the paper.
+## References
+
+- S. Ferrer et al., Phys. Rev. Lett. 75, 1771 (1995). https://doi.org/10.1103/PhysRevLett.75.1771
+- R. Rossmann et al., Surf. Sci. 279, 199 (1992). https://doi.org/10.1016/0039-6028(92)90756-V
