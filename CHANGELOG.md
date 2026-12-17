@@ -1,13 +1,22 @@
 # Changelog
 
-## Unreleased · Ge(100) models
-- Added `Ge100/c4x2.py` from Table I of Ferrer et al. (1995), with `A0` and `TOTAL_LAYERS` settings
-- Added `Ge100/validate_ge100.py` (dimer bond, tilt, zigzag, bond distortion)
+## Unreleased · InAs(001) beta2(2x4)
+- Added `InAs/gothelid_beta2_2x4.py` from Table I of Göthelid et al. (1999), with the In(11) y shift as printed
+- Added `InAs/validate_gothelid.py` (bonds and heights of Table II)
+
+## 2026-12-18 · `0f91873` · Merge pull request #1 from Tx-sp/ge100-c4x2
+- Ge(100) models merged into main
+
+## 2026-12-17 · `457e1a6` · added ge100 p2x1s and p2x1a models, validate all ge100 models
 - Added `Ge100/p2x1s.py` and `Ge100/p2x1a.py` from Tables 2 and 3 of Rossmann et al. (1992)
 - `validate_ge100.py` now checks all three Ge(100) models
 - Shorter `Ge100/README.md`
 
-## Unreleased · Si100 bug fix layers and restyled code
+## 2026-12-17 · `ce4b53b` · added ge100 c4x2 model and validate files
+- Added `Ge100/c4x2.py` from Table I of Ferrer et al. (1995), with `A0` and `TOTAL_LAYERS` settings
+- Added `Ge100/validate_ge100.py` (dimer bond, tilt, zigzag, bond distortion)
+
+## 2026-12-07 · `2eb0891` · Si100 bug fix layers and restyled code, added CHANGELOG.md
 - Same layout for all Si100 scripts: settings, model table, shared build code
 - Error if `TOTAL_LAYERS` < 5; outputs unchanged
 - Added this changelog
