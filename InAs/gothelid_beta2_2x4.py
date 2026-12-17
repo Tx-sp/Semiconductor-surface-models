@@ -19,8 +19,8 @@ SOURCE_DOI = "10.1103/PhysRevB.59.15285"
 # with a = A0/sqrt(2) (Göthelid et al. use 8.5678 Å x 17.1357 Å)
 A1 = 2 * A0 / np.sqrt(2)
 A2 = 4 * A0 / np.sqrt(2)
-
-# As(10)-In(11) = 2.98 Å against 2.61 Å in Table II (likely a sign error)
+# Table I of Göthelid et al. (1999): element, layer, fractional x, y, height z in units of A0 (z up), and the mirror x that gives each atom's partner
+# (top part x = 1/2, trench dimer x = 1/4). In(11) y as printed; see README
 TABLE = [
     ("As", 1, 0.355, 0.257, 0.805, 0.50),  # As(1), top dimers
     ("In", 2, 0.277, 0.165, 0.465, 0.50),  # In(2)
