@@ -1,8 +1,19 @@
 # Changelog
 
-## Unreleased · InAs(001) beta2(2x4)
+## Unreleased · GaAs(001) beta2(2x4)
+- Added `GaAs/garreau_beta2_2x4.py` from Table I of Garreau et al. (1996), Ga(11) y shift sign flipped
+- Added `GaAs/validate_garreau.py` (bonds and height of Table II)
+
+## 2026-12-18 · `2999935` · Merge pull request #2 from Tx-sp/inas-beta2-2x4
+- InAs(001) beta2(2x4) model merged into main
+
+## 2026-12-18 · `681c674` · clearer table comments in gothelid beta2(2x4) script
+- Clearer comments on the Table I columns and mirror x in `InAs/gothelid_beta2_2x4.py`
+
+## 2026-12-18 · `93c3fa4` · added inas beta2(2x4) model and validate files, updated changelog
 - Added `InAs/gothelid_beta2_2x4.py` from Table I of Göthelid et al. (1999), with the In(11) y shift as printed
 - Added `InAs/validate_gothelid.py` (bonds and heights of Table II)
+- Dated the Ge(100) and Si100 entries in this changelog
 
 ## 2026-12-18 · `0f91873` · Merge pull request #1 from Tx-sp/ge100-c4x2
 - Ge(100) models merged into main
