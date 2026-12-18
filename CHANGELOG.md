@@ -1,8 +1,18 @@
 # Changelog
 
-## Unreleased · GaAs(001) beta2(2x4)
+## Unreleased · Si(111)-(7x7) DAS
+- Added `Si111/tong_7x7.py` from Table I(a) of Tong et al. (1988)
+- Added `Si111/ideal_das_7x7.py`, the unrelaxed DAS model after Takayanagi et al. (1985) from Table I(b) of Tong et al. (dimer 2.60 Å)
+- Added `Si111/validate_tong.py` (bond lengths of Table III and Fig. 6; dimer and bulk bond for the ideal model)
+- Si111 README now has a section per model
+
+## 2026-12-18 · `fc00f4c` · Merge pull request #3 from Tx-sp/gaas-beta2-2x4
+- GaAs(001) beta2(2x4) model merged into main
+
+## 2026-12-18 · `024d876` · added gaas beta2(2x4) model and validate files
 - Added `GaAs/garreau_beta2_2x4.py` from Table I of Garreau et al. (1996), Ga(11) y shift sign flipped
 - Added `GaAs/validate_garreau.py` (bonds and height of Table II)
+- Dated the InAs(001) beta2(2x4) entries in this changelog
 
 ## 2026-12-18 · `2999935` · Merge pull request #2 from Tx-sp/inas-beta2-2x4
 - InAs(001) beta2(2x4) model merged into main

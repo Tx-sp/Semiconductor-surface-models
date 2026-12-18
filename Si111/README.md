@@ -1,4 +1,6 @@
-# Si(111)-(2x1)
+# Si(111)
+
+## (2x1), Xu et al.
 
 Source: G. Xu et al., Phys. Rev. B 70, 045307 (2004). https://doi.org/10.1103/PhysRevB.70.045307
 
@@ -14,3 +16,17 @@ python Si111/validate_si111.py
 ```
 
 The generator saves `Si111/output/si111_2x1.extxyz` and `.traj`. The validator prints the three Table III bond lengths next to the model values.
+
+## (7x7) DAS, Tong et al.
+
+Source: S. Y. Tong et al., J. Vac. Sci. Technol. A 6, 615 (1988). https://doi.org/10.1116/1.575179
+
+The dimer-adatom-stacking fault model is built from Table I(a), the LEED-optimized coordinates of all 200 atoms in the adatom layer and the two bilayers below; deeper planes are ideal bulk (`TOTAL_LAYERS = 9`, at least 5, 396 atoms).
+
+`ideal_das_7x7.py` builds the unrelaxed DAS model after Takayanagi et al. (J. Vac. Sci. Technol. A 3, 1502 (1985), https://doi.org/10.1116/1.573160) from Table I(b) of the same paper, which Tong et al. made with bulk bond lengths and angles and a dimer bond of 2.60 Å.
+
+```
+python Si111/tong_7x7.py
+python Si111/ideal_das_7x7.py
+python Si111/validate_tong.py
+```
