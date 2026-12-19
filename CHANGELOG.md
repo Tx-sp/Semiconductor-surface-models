@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased · Recipe format
+- Recipe format (`recipes/`), first recipe GaAs(001) beta2(2x4) Garreau 1996
+- Core: recipe loader with checks, structure model with per-atom labels, extxyz writer
+- TUI shows how many recipes were loaded
+
 ## Unreleased · C# skeleton
 - Added `SurfaceModels.sln` with `src/SurfaceModels.Core`, `src/SurfaceModels.Tui` (Spectre.Console) and `tests/SurfaceModels.Tests` (xUnit), placeholder code only
 - Added `.gitignore` again (Python + .NET entries)

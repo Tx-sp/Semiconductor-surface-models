@@ -1,0 +1,84 @@
+# Draft recipe format, written for GaAs(001) beta2(2x4). Edit freely; the core reads exactly this.
+# One file per model in recipes/. Everything the old Python script hard-coded lives here instead.
+
+id: gaas-001-beta2-2x4-garreau1996     # material-surface-reconstruction-firstauthorYEAR[-variant]
+material: GaAs
+surface_name: "(001)"
+reconstruction: beta2(2x4)
+variant: null                         # only when one paper gives several models
+name: GaAs(001) beta2(2x4), Garreau 1996
+
+source:
+  citation: Y. Garreau et al., Phys. Rev. B 54, 17638 (1996)
+  doi: 10.1103/PhysRevB.54.17638
+  table: Table I
+  method: SXRD
+
+crystal:
+  structure: zincblende        # zincblende | diamond 
+  elements: [Ga, As]           # cation, anion (diamond: one element)
+  surface: "001"               # "001" | "111"
+  a0: 5.6526                   
+
+cell:                          # in surface units a = a0/sqrt(2)
+  a1: [2, 0]
+  a2: [0, 4]
+
+coordinates:
+  reader: fractional          
+  xy_units: cell               
+  z_units: a0                 
+  z_direction: up              
+  columns: [label, element, layer, x, y, z, mirror_x]   # label is optional
+  rows:
+    - [As(1),  As, 1, 0.343, 0.254, 0.763, 0.50]
+    - [Ga(2),  Ga, 2, 0.268, 0.164, 0.449, 0.50]
+    - [Ga(3),  Ga, 2, 0.279, 0.375, 0.494, 0.50]
+    - [As(4),  As, 3, 0.500, 0.116, 0.227, 0.50]
+    - [As(5),  As, 3, 0.000, 0.131, 0.256, 0.50]
+    - [As(6),  As, 3, 0.000, 0.375, 0.250, 0.50]
+    - [As(7),  As, 3, 0.500, 0.375, 0.250, 0.50]
+    - [As(10), As, 3, 0.094, 0.875, 0.254, 0.25]   
+    - [Ga(11), Ga, 4, 0.018, 0.762, 0.004, 0.25]
+
+fixes:                         
+  - label: Ga(11)
+    field: y
+    printed: 0.738            
+    used: 0.762                
+    note: only the flipped sign gives the Ga(11)-As(10) bond of 2.37 Å in Table II (2.68 Å as printed)
+
+symmetry:                    
+  plane_group: null          
+  ops:
+    - mirror: {axis: y, at: 0.375}            # y -> 0.75 - y
+    - mirror: {axis: x, at: column mirror_x}  # x -> 2m - x, m per row
+   
+
+bulk:
+  complete_layer: 4            
+  ideal_below: true            
+
+defaults:                      # what the TUI shows
+  total_layers: 7
+  min_layers: 4
+  vacuum: 10.0
+  formats: [extxyz, cif]
+
+labels:                        # per-atom columns written to extxyz
+  layer: tag                
+  source_label: label        
+  origin: auto                 
+
+validation:                    
+  bonds:
+    - [As(1), As(1), 2.51]
+    - [As(10), As(10), 2.49]
+    - [Ga(2), As(4), 2.37]
+    - [Ga(2), As(5), 2.46]
+    - [As(1), Ga(2), 2.36]
+    - [As(1), Ga(3), 2.51]
+    - [Ga(11), As(10), 2.37]
+    - [Ga(11), Ga(11), 3.70]
+  heights:
+    - [As(1), Ga(2), 1.77]
