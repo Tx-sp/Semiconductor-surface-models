@@ -8,7 +8,7 @@ The coordinates are the modified Pandey chain from Table II, column group "MP st
 
 The 16 tabulated atoms (8 layers of 2) are Cartesian coordinates in Å and are used directly, in a 6.65 x 3.84 Å cell. Layers below these are ideal bulk: each new layer is the ideal layer two layers above, shifted by one bilayer. Paper atoms 1-16 are Python indices 0-15, and atom tags give the layer number from the top.
 
-Settings: `TOTAL_LAYERS = 10` (at least 8). There is no lattice constant setting, since the table gives the coordinates in Å.
+Settings: `TOTAL_LAYERS = 10` (at least 8). `A0 = 5.431` Å rescales the whole model (the table is in Å for this value).
 
 ```
 python Si111/si111_2x1.py

@@ -5,6 +5,8 @@ from ase import Atoms
 from ase.io import write
 from ase.visualize import view
 
+A0 = 5.431                  # Si lattice constant in Å; the whole model is rescaled from the source value
+A0_SOURCE = 5.431           # lattice constant behind Xu's table (cell 6.65 x 3.84 Å = sqrt(3/2)a0 x a0/sqrt(2))
 TOTAL_LAYERS = 10           # total layers; extra ones are ideal bulk added below the 8 tabulated ones (min 8)
 DISPLAY_REPEAT = (3, 3, 1)  # only for the viewer, the saved file is one cell
 SHOW_GUI = True             # set False to only save the files
@@ -45,18 +47,21 @@ ideal = np.array([
 def build_slab():
     if TOTAL_LAYERS < 8:
         raise ValueError("TOTAL_LAYERS must be at least 8")
-    positions = table.copy()
-    t = ideal[4] - ideal[0]
-    layers = list(ideal.reshape(4, 2, 3))
+    scale = A0 / A0_SOURCE  # exactly 1.0 for the default A0
+    cell_xy = np.array([6.65, 3.84]) * scale
+    positions = table * scale
+    ideal_scaled = ideal * scale
+    t = ideal_scaled[4] - ideal_scaled[0]
+    layers = list(ideal_scaled.reshape(4, 2, 3))
     for layer in range(8, TOTAL_LAYERS):
         lower = layers[layer - 6] + t
-        lower[:, :2] %= [6.65, 3.84]
+        lower[:, :2] %= cell_xy
         layers.append(lower)
         positions = np.vstack([positions, lower])
     slab = Atoms(
         symbols=["Si"] * len(positions),
         positions=positions,
-        cell=[6.65, 3.84, 0],
+        cell=[cell_xy[0], cell_xy[1], 0],
         pbc=[True, True, False],
         tags=np.repeat(np.arange(1, TOTAL_LAYERS + 1), 2)
     )
@@ -68,11 +73,12 @@ def build_slab():
     slab.info["reconstruction"] = "Si(111)-(2x1), modified Pandey"
     slab.info["model"] = f"16 tabulated atoms (8 layers) + {TOTAL_LAYERS - 8} ideal layers below; bare bottom"
     slab.info["total_layers"] = TOTAL_LAYERS
+    slab.info["lattice_constant_angstrom"] = A0
     slab.info["atom_order"] = "Paper atoms 1-16 correspond to Python indices 0-15"
     slab.info["surface_normal"] = "+z outward"
     slab.info["vacuum_per_side_angstrom"] = 10.0
     slab.center(vacuum=10.0, axis=2)
-    slab.info["z_translation_angstrom"] = float(slab.positions[0, 2] - table[0, 2])
+    slab.info["z_translation_angstrom"] = float(slab.positions[0, 2] - table[0, 2] * scale)
     return slab
 
 
