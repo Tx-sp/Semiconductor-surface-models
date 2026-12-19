@@ -5,7 +5,8 @@ from ase import Atoms
 from ase.io import write
 from ase.visualize import view
 
-A0 = 5.96                   # theoretical InAs lattice constant in Å used by Miwa et al.
+A0 = 5.96                   # InAs lattice constant in Å; the whole model is rescaled from the source value
+A0_SOURCE = 5.96            # theoretical lattice constant of Miwa et al., behind the table and miwa_array.npz
 VACUUM = 10.0               # vacuum on each side in Å
 TOTAL_LAYERS = 7            # total layers; 3 is the reconstruction only, extra ones are ideal bulk added at the bottom
 DISPLAY_REPEAT = (1, 1, 1)  # only for the viewer
@@ -15,9 +16,10 @@ SHOW_GUI = True             # set False to only save the files
 
 def build_slab():
     array_path = Path(__file__).with_name("miwa_array.npz")
+    scale = A0 / A0_SOURCE  # exactly 1.0 for the default A0
     with np.load(array_path, allow_pickle=False) as data:
-        slab = Atoms(data["symbols"].tolist(), positions=data["positions"],
-                     cell=data["cell"], pbc=[True, True, False], tags=data["tags"])
+        slab = Atoms(data["symbols"].tolist(), positions=data["positions"] * scale,
+                     cell=data["cell"] * scale, pbc=[True, True, False], tags=data["tags"])
     slab.wrap()
 
     # Ideal bulk layers below the eight lower As atoms

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased · A0 setting for Si111 (2x1) and Miwa
+- `Si111/si111_2x1.py` has an `A0` setting that rescales the whole model
+- `InAs/miwa_zeta4x2.py`: `A0` now also rescales the 30 reconstruction atoms and the cell, not only the added bulk layers
+
 ## Unreleased · Si(111)-(7x7) DAS
 - Added `Si111/tong_7x7.py` from Table I(a) of Tong et al. (1988)
 - Added `Si111/ideal_das_7x7.py`, the unrelaxed DAS model after Takayanagi et al. (1985) from Table I(b) of Tong et al. (dimer 2.60 Å)
