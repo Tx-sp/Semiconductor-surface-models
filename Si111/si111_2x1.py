@@ -5,12 +5,14 @@ from ase import Atoms
 from ase.io import write
 from ase.visualize import view
 
+# ============================== Settings ==============================
 A0 = 5.431                  # Si lattice constant in Å; the whole model is rescaled from the source value
 A0_SOURCE = 5.431           # lattice constant behind Xu's table (cell 6.65 x 3.84 Å = sqrt(3/2)a0 x a0/sqrt(2))
 TOTAL_LAYERS = 10           # total layers; extra ones are ideal bulk added below the 8 tabulated ones (min 8)
 DISPLAY_REPEAT = (3, 3, 1)  # only for the viewer, the saved file is one cell
 SHOW_GUI = True             # set False to only save the files
 
+# ================================ Model ===============================
 # Table II of Xu et al. (2004), MP structure with enhanced vibrations: atoms 1-16, x, y, z in Å
 table = np.array([
     [4.338, 1.920,  3.452],
@@ -42,6 +44,7 @@ ideal = np.array([
     [3.325, 1.920, -7.054],
     [0.000, 0.000, -7.054],
 ])
+# ======================================================================
 
 
 def build_slab():

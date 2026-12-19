@@ -5,6 +5,7 @@ from ase import Atoms
 from ase.io import write
 from ase.visualize import view
 
+# ============================== Settings ==============================
 A0 = 5.96                   # InAs lattice constant in Å; the whole model is rescaled from the source value
 A0_SOURCE = 5.96            # theoretical lattice constant of Miwa et al., behind the table and miwa_array.npz
 VACUUM = 10.0               # vacuum on each side in Å
@@ -13,7 +14,7 @@ DISPLAY_REPEAT = (1, 1, 1)  # only for the viewer
 EXPORT_REPEAT = (1, 1, 1)   # how many cells go in the saved file
 SHOW_GUI = True             # set False to only save the files
 
-
+# ================================ Model ===============================
 def build_slab():
     array_path = Path(__file__).with_name("miwa_array.npz")
     scale = A0 / A0_SOURCE  # exactly 1.0 for the default A0
@@ -52,6 +53,7 @@ def build_slab():
     slab.info["lattice_constant_angstrom"] = A0
     slab.info["vacuum_per_side_angstrom"] = VACUUM
     return slab
+# ======================================================================
 
 
 def main():

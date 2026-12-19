@@ -5,6 +5,7 @@ from ase import Atoms
 from ase.io import write
 from ase.visualize import view
 
+# ============================== Settings ==============================
 A0 = 6.0583                 # InAs lattice constant in Å (experimental, Vurgaftman et al. 2001)
 VACUUM = 10.0               # vacuum on each side in Å
 TOTAL_LAYERS = 7            # how many of the tabulated layers to keep (1 to 9)
@@ -12,6 +13,7 @@ DISPLAY_REPEAT = (1, 1, 1)  # only for the viewer
 EXPORT_REPEAT = (1, 1, 1)   # how many cells go in the saved file
 SHOW_GUI = True             # set False to only save the files
 
+# ================================ Model ===============================
 # Table I of Kumpf et al. (2001), InAs column: LEED fractions x, y, z of each row
 symbols = [
     "In", "In", "In", "In", "In", "As", "As", "As",
@@ -58,6 +60,7 @@ table = np.array([
     [0.500, 1.000, -2.250],
     [0.500, 0.000, -2.250]
 ])
+# ======================================================================
 
 
 def build_slab():

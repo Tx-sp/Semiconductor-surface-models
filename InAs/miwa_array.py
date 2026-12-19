@@ -2,12 +2,14 @@ from pathlib import Path
 
 import numpy as np
 
+# ============================== Settings ==============================
 A0 = 5.96                                         # theoretical InAs lattice constant in Å used by Miwa et al.
 IN_PARTNER_OFFSET = 2.76                          # x shift in Å from In atom 9 to its inferred partner
 LOWER_AS_ROWS = ((-2.12, -3.03), (2.12, -3.04))   # x and z in Å of the two inferred lower As rows
 LOWER_AS_COLUMNS = 4                              # lower As atoms per row
 LOWER_AS_CORRUGATION = 0.20                       # drop in Å of the lower As atoms not at y = 6.26
 
+# ================================ Model ===============================
 # Table 1 of Miwa et al. (2003): Cartesian x, y, z in Å
 symbols = ["As", "As", "In", "In", "In", "In", "As", "As", "In", "In", "In"]
 table = np.array([
@@ -24,6 +26,7 @@ table = np.array([
     [1.33, 6.26, -0.28]
 ])
 REFLECTION_Y = table[9, 1]
+# ======================================================================
 
 
 def main():
