@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased · C# skeleton
+- Added `SurfaceModels.sln` with `src/SurfaceModels.Core`, `src/SurfaceModels.Tui` (Spectre.Console) and `tests/SurfaceModels.Tests` (xUnit), placeholder code only
+- Added `.gitignore` again (Python + .NET entries)
+
 ## Unreleased · A0 setting for Si111 (2x1) and Miwa
 - `Si111/si111_2x1.py` has an `A0` setting that rescales the whole model
 - `InAs/miwa_zeta4x2.py`: `A0` now also rescales the 30 reconstruction atoms and the cell, not only the added bulk layers
