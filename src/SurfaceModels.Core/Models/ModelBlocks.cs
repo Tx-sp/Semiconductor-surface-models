@@ -1,6 +1,6 @@
 using YamlDotNet.Serialization;
 
-namespace SurfaceModels.Core.Recipes;
+namespace SurfaceModels.Core.Models;
 
 public class SourceInfo
 {
@@ -16,11 +16,11 @@ public class CrystalInfo
     public List<string> Elements { get; set; } = [];
     public string Surface { get; set; } = "";
 
-    /// <summary>Lattice constant behind the table, in Å.</summary>
+    // Lattice constant behind the table, in Å.
     public double A0 { get; set; }
 }
 
-/// <summary>Cell vectors in surface units a = a0/sqrt(2).</summary>
+// Cell vectors in surface units a = a0/sqrt(2).
 public class CellInfo
 {
     public double[] A1 { get; set; } = [];
@@ -37,16 +37,16 @@ public class CoordinateBlock
     public string ZDirection { get; set; } = "";
     public List<string> Columns { get; set; } = [];
 
-    /// <summary>The rows as written in the yaml, one string per value.</summary>
+    // The rows as written in the yaml, one string per value.
     [YamlMember(Alias = "rows")]
     public List<List<string>> RawRows { get; set; } = [];
 
-    /// <summary>The rows matched to <see cref="Columns"/>; parsed on first use.</summary>
+    // The rows matched to Columns; parsed on first use.
     [YamlIgnore]
     public IReadOnlyList<TableRow> Rows => _rows ??= TableRow.ParseAll(Columns, RawRows);
 }
 
-/// <summary>A value that was changed from the printed table.</summary>
+// A value that was changed from the printed table.
 public class Fix
 {
     public string Label { get; set; } = "";
@@ -58,12 +58,12 @@ public class Fix
 
 public class BulkInfo
 {
-    /// <summary>Layer whose empty sites are filled with ideal positions; null = none.</summary>
+    // Layer whose empty sites are filled with ideal positions; null = none.
     public int? CompleteLayer { get; set; }
     public bool IdealBelow { get; set; }
 }
 
-/// <summary>Start values for the TUI.</summary>
+// Start values for the TUI.
 public class Defaults
 {
     public int TotalLayers { get; set; }
@@ -72,9 +72,11 @@ public class Defaults
     public List<string> Formats { get; set => field = value ?? []; } = [];
 }
 
-/// <summary>Published distances as [label, label, value in Å]; kept as text until the validation add-on uses them.</summary>
+// Published distances as [label, label, value in Å]; kept as text until the validation add-on uses them.
 public class ValidationBlock
 {
+    // Table of the paper with the distances, e.g. "Table II"
+    public string? Table { get; set; }
     public List<List<string>> Bonds { get; set => field = value ?? []; } = [];
     public List<List<string>> Heights { get; set => field = value ?? []; } = [];
 }

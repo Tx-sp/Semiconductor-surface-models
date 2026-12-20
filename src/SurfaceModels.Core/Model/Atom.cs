@@ -1,6 +1,6 @@
 namespace SurfaceModels.Core.Model;
 
-/// <summary>How an atom got into the structure.</summary>
+// How an atom got into the structure.
 public enum Origin
 {
     Table,
@@ -13,16 +13,16 @@ public record Atom
 {
     public required string Element { get; init; }
 
-    /// <summary>Cartesian position in Å.</summary>
+    // Cartesian position in Å.
     public required Vec3 Position { get; init; }
 
-    /// <summary>Layer number from the top; written as the ASE tag.</summary>
+    // Layer number from the top; written as the ASE tag.
     public int Layer { get; init; }
 
-    /// <summary>Label in the published table, "" for ideal atoms.</summary>
+    // Label in the published table, "" for ideal atoms.
     public string SourceLabel { get; init; } = "";
 
-    /// <summary>Row of the recipe table counted from 1; 0 = not from the table.</summary>
+    // Row of the model table counted from 1; 0 = not from the table.
     public int TableRow { get; init; }
 
     public required Origin Origin { get; init; }

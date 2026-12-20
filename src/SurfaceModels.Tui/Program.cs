@@ -1,31 +1,53 @@
+using System.Text;
 using Spectre.Console;
 using SurfaceModels.Core;
-using SurfaceModels.Core.Recipes;
+using SurfaceModels.Core.Models;
+using SurfaceModels.Tui;
+using SurfaceModels.Tui.Screens;
 
-const string Build = "Build a model (coming soon)";
-const string Exit = "Exit";
+// Hidden option for comparing the look: writes the screens as HTML files and exits
+var snapshotFolder = args is ["--snapshot", var folder] ? folder : null;
+if (args.Length > 0 && snapshotFolder is null)
+{
+    Console.Error.WriteLine("Usage: SurfaceModels.Tui [--snapshot <folder>]");
+    return 1;
+}
+if (snapshotFolder is null && (Console.IsInputRedirected || Console.IsOutputRedirected))
+{
+    Console.Error.WriteLine("The TUI needs a real terminal.");
+    return 1;
+}
 
-AnsiConsole.Write(new FigletText("Surface Models"));
-AnsiConsole.WriteLine($"{CoreInfo.Name} {CoreInfo.Version}");
-
+Console.OutputEncoding = Encoding.UTF8;
+var root = "";
+var models = new List<ModelDefinition>();
+var errors = new List<string>();
 try
 {
-    var recipes = RecipeLoader.LoadAll(Path.Combine(RepoPaths.FindRoot(), "recipes"), ShowError);
-    AnsiConsole.WriteLine($"{recipes.Count} recipes loaded");
+    root = RepoPaths.FindRoot();
+    models = ModelLoader.LoadAll(Path.Combine(root, "models"), e => errors.Add(e.Message));
 }
-catch (Exception e) when (e is RecipeException or IOException or UnauthorizedAccessException)
+catch (Exception e) when (e is ModelException or IOException or UnauthorizedAccessException)
 {
-    ShowError(e);
+    errors.Add(e.Message);
 }
 
-var choice = AnsiConsole.Prompt(
-    new SelectionPrompt<string>()
-        .Title("What do you want to do?")
-        .AddChoices(Build, Exit));
-
-if (choice == Build)
+if (snapshotFolder is not null)
 {
-    AnsiConsole.WriteLine("Not implemented yet");
+    errors.ForEach(Console.Error.WriteLine);
+    Snapshot.Write(snapshotFolder, root, models, errors);
+    return errors.Count == 0 ? 0 : 1;
 }
 
-static void ShowError(Exception e) => AnsiConsole.MarkupLineInterpolated($"[red]{e.Message}[/]");
+Console.CancelKeyPress += (_, _) => AnsiConsole.Cursor.Show();
+AnsiConsole.Cursor.Hide();
+try
+{
+    new HomeScreen(root, models, errors).Run();
+    AnsiConsole.Clear();
+}
+finally
+{
+    AnsiConsole.Cursor.Show();
+}
+return 0;

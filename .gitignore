@@ -12,6 +12,7 @@ obj/
 *.user
 .vs/
 TestResults/
+snapshots/
 
 # MACE model weights 
 *.model

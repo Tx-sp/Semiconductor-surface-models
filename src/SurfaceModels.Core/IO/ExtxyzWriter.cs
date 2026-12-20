@@ -5,7 +5,7 @@ using SurfaceModels.Core.Model;
 
 namespace SurfaceModels.Core.IO;
 
-/// <summary>Writes extended XYZ that ase.io.read opens, with the atom labels as per-atom arrays.</summary>
+// Writes extended XYZ that ase.io.read opens, with the atom labels as per-atom arrays.
 public static partial class ExtxyzWriter
 {
     private const string Properties =
@@ -42,7 +42,7 @@ public static partial class ExtxyzWriter
 
     private static string Label(string label) => label == "" ? "_" : Whitespace().Replace(label, "_");
 
-    /// <summary>The header is a single line, so line breaks become spaces.</summary>
+    // The header is a single line, so line breaks become spaces.
     private static string Escape(string value) =>
         value.ReplaceLineEndings(" ").Replace("\\", "\\\\").Replace("\"", "\\\"");
 

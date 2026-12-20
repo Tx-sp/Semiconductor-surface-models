@@ -1,5 +1,5 @@
-# Draft recipe format, written for GaAs(001) beta2(2x4). Edit freely; the core reads exactly this.
-# One file per model in recipes/. Everything the old Python script hard-coded lives here instead.
+# Draft model format, written for GaAs(001) beta2(2x4). Edit freely; the core reads exactly this.
+# One file per model in models/. Everything the old Python script hard-coded lives here instead.
 
 id: gaas-001-beta2-2x4-garreau1996     # material-surface-reconstruction-firstauthorYEAR[-variant]
 material: GaAs
@@ -71,6 +71,7 @@ labels:                        # per-atom columns written to extxyz
   origin: auto                 
 
 validation:                    
+  table: Table II
   bonds:
     - [As(1), As(1), 2.51]
     - [As(10), As(10), 2.49]

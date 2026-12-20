@@ -3,7 +3,7 @@ using System.Diagnostics;
 
 namespace SurfaceModels.Tests;
 
-/// <summary>A test that is skipped when python with ase is not on PATH.</summary>
+// A test that is skipped when python with ase is not on PATH.
 public sealed class AseFactAttribute : FactAttribute
 {
     private static readonly Lazy<bool> HasAse = new(() =>
@@ -24,7 +24,7 @@ public sealed class AseFactAttribute : FactAttribute
             Skip = "python with ase is not on PATH";
     }
 
-    /// <summary>Runs python and returns its exit code and output (stdout, then stderr).</summary>
+    // Runs python and returns its exit code and output (stdout, then stderr).
     public static (int ExitCode, string Output) RunPython(params string[] arguments)
     {
         var start = new ProcessStartInfo("python", arguments) { RedirectStandardOutput = true, RedirectStandardError = true };

@@ -5,9 +5,9 @@ using YamlDotNet.RepresentationModel;
 using YamlDotNet.Serialization;
 using YamlDotNet.Serialization.NamingConventions;
 
-namespace SurfaceModels.Core.Recipes;
+namespace SurfaceModels.Core.Models;
 
-public static class RecipeLoader
+public static class ModelLoader
 {
     private static readonly string[] RequiredFields =
     [
@@ -24,47 +24,45 @@ public static class RecipeLoader
         .WithTypeConverter(new StrictDoubleConverter())
         .Build();
 
-    /// <summary>Reads and validates one recipe file.</summary>
-    public static Recipe Load(string path)
+    // Reads and validates one model file.
+    public static ModelDefinition Load(string path)
     {
         try
         {
-            var recipe = Parse(File.ReadAllText(path));
-            recipe.Validate();
-            return recipe;
+            var model = Parse(File.ReadAllText(path));
+            model.Validate();
+            return model;
         }
-        catch (Exception e) when (e is RecipeException or IOException or UnauthorizedAccessException)
+        catch (Exception e) when (e is ModelException or IOException or UnauthorizedAccessException)
         {
-            throw new RecipeException($"{Path.GetFileName(path)}: {e.Message}", e);
+            throw new ModelException($"{Path.GetFileName(path)}: {e.Message}", e);
         }
     }
 
-    /// <summary>
-    /// Reads every *.yaml under a folder, sorted by path. A bad file stops the load,
-    /// unless <paramref name="onError"/> is given: then it is reported there and skipped.
-    /// </summary>
-    public static List<Recipe> LoadAll(string folder, Action<RecipeException>? onError = null)
+    // Reads every *.yaml under a folder, sorted by path. A bad file stops the load,
+    // unless onError is given: then it is reported there and skipped.
+    public static List<ModelDefinition> LoadAll(string folder, Action<ModelException>? onError = null)
     {
         if (!Directory.Exists(folder))
-            throw new RecipeException($"{folder}: recipe folder not found");
+            throw new ModelException($"{folder}: model folder not found");
 
-        var recipes = new List<Recipe>();
+        var models = new List<ModelDefinition>();
         foreach (var path in Directory.GetFiles(folder, "*.yaml", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
         {
             try
             {
-                recipes.Add(Load(path));
+                models.Add(Load(path));
             }
-            catch (RecipeException e) when (onError is not null)
+            catch (ModelException e) when (onError is not null)
             {
                 onError(e);
             }
         }
-        return recipes;
+        return models;
     }
 
-    /// <summary>Reads a recipe from yaml text. Does not call <see cref="Recipe.Validate"/>.</summary>
-    public static Recipe Parse(string yaml)
+    // Reads a model from yaml text. Does not call ModelDefinition.Validate.
+    public static ModelDefinition Parse(string yaml)
     {
         YamlNode? root = null;
         try
@@ -73,24 +71,24 @@ public static class RecipeLoader
             stream.Load(new StringReader(yaml));
             root = stream.Documents.Count > 0 ? stream.Documents[0].RootNode : null;
             if (root is not YamlMappingNode)
-                throw new RecipeException("expected 'field: value' lines at the top level");
+                throw new ModelException("expected 'field: value' lines at the top level");
 
             foreach (var field in RequiredFields)
             {
                 if (IsMissing(root, field))
-                    throw new RecipeException($"{field} is missing");
+                    throw new ModelException($"{field} is missing");
             }
-            return Deserializer.Deserialize<Recipe>(yaml);
+            return Deserializer.Deserialize<ModelDefinition>(yaml);
         }
         catch (YamlException e)
         {
             var field = root is null ? null : FieldAt(root, e.Start, "");
             var reason = e.InnerException?.Message ?? e.Message;
-            throw new RecipeException($"{(field is null ? "" : field + ": ")}{reason} (line {e.Start.Line})", e);
+            throw new ModelException($"{(field is null ? "" : field + ": ")}{reason} (line {e.Start.Line})", e);
         }
         catch (InvalidOperationException e) when (root is null) // YamlDotNet throws this for an unclosed [ or {
         {
-            throw new RecipeException("not valid yaml, check for an unclosed bracket or quote", e);
+            throw new ModelException("not valid yaml, check for an unclosed bracket or quote", e);
         }
     }
 
@@ -105,7 +103,7 @@ public static class RecipeLoader
         return node is YamlScalarNode { Style: ScalarStyle.Plain, Value: null or "" or "~" or "null" };
     }
 
-    /// <summary>Path of the innermost field that starts at a position, e.g. "crystal.a0".</summary>
+    // Path of the innermost field that starts at a position, e.g. "crystal.a0".
     private static string? FieldAt(YamlNode node, Mark mark, string path)
     {
         IEnumerable<(YamlNode Node, string Path)> children = node switch
@@ -126,7 +124,7 @@ public static class RecipeLoader
         return path != "" && node.Start.Line == mark.Line && node.Start.Column == mark.Column ? path : null;
     }
 
-    /// <summary>Accepts only plain numbers with a decimal point, so a decimal comma is an error.</summary>
+    // Accepts only plain numbers with a decimal point, so a decimal comma is an error.
     private sealed class StrictDoubleConverter : IYamlTypeConverter
     {
         public bool Accepts(Type type) => type == typeof(double);
@@ -140,6 +138,6 @@ public static class RecipeLoader
         }
 
         public void WriteYaml(IEmitter emitter, object? value, Type type, ObjectSerializer serializer) =>
-            throw new NotSupportedException("Recipes are only read");
+            throw new NotSupportedException("Models are only read");
     }
 }

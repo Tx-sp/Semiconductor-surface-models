@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\SurfaceModels.Core\SurfaceModels.Core.csproj" />
+    <ProjectReference Include="..\..\src\SurfaceModels.Tui\SurfaceModels.Tui.csproj" />
   </ItemGroup>
 
 </Project>

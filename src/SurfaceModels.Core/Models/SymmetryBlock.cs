@@ -1,15 +1,15 @@
 using System.Globalization;
 
-namespace SurfaceModels.Core.Recipes;
+namespace SurfaceModels.Core.Models;
 
 public class SymmetryBlock
 {
-    /// <summary>Plane group named in the paper; only a tag, the ops do the work.</summary>
+    // Plane group named in the paper; only a tag, the ops do the work.
     public string? PlaneGroup { get; set; }
     public List<SymmetryOp> Ops { get; set => field = value ?? []; } = [];
 }
 
-/// <summary>One operation; only the property for its kind is set.</summary>
+// One operation; only the property for its kind is set.
 public class SymmetryOp
 {
     public MirrorOp? Mirror { get; set; }
@@ -23,10 +23,10 @@ public class MirrorOp
 
     public string Axis { get; set; } = "";
 
-    /// <summary>A number, or "column NAME" to read the value from each row.</summary>
+    // A number, or "column NAME" to read the value from each row.
     public string At { get; set; } = "";
 
-    /// <summary>Mirror position for one row.</summary>
+    // Mirror position for one row.
     public double AtFor(TableRow row)
     {
         if (At.StartsWith(ColumnPrefix, StringComparison.Ordinal))
@@ -34,10 +34,10 @@ public class MirrorOp
             var column = At[ColumnPrefix.Length..].Trim();
             return row.Extra.TryGetValue(column, out var value)
                 ? value
-                : throw new RecipeException($"symmetry.ops mirror.at: row '{row.Label}' has no extra column '{column}'");
+                : throw new ModelException($"symmetry.ops mirror.at: row '{row.Label}' has no extra column '{column}'");
         }
         return double.TryParse(At, NumberStyles.Float, CultureInfo.InvariantCulture, out var number)
             ? number
-            : throw new RecipeException($"symmetry.ops mirror.at: expected a number or 'column NAME', got '{At}'");
+            : throw new ModelException($"symmetry.ops mirror.at: expected a number or 'column NAME', got '{At}'");
     }
 }

@@ -2,7 +2,7 @@ namespace SurfaceModels.Core;
 
 public static class RepoPaths
 {
-    /// <summary>Walks up from the program folder to the folder that holds SurfaceModels.sln.</summary>
+    // Walks up from the program folder to the folder that holds SurfaceModels.sln.
     public static string FindRoot()
     {
         for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder is not null; folder = folder.Parent)

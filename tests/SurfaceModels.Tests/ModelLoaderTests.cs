@@ -1,9 +1,9 @@
 using SurfaceModels.Core;
-using SurfaceModels.Core.Recipes;
+using SurfaceModels.Core.Models;
 
 namespace SurfaceModels.Tests;
 
-public class RecipeTests
+public class ModelLoaderTests
 {
     private const string SmallYaml = """
         id: test
@@ -26,31 +26,31 @@ public class RecipeTests
         fixes:
         """;
 
-    private static string RecipeFolder => Path.Combine(RepoPaths.FindRoot(), "recipes");
+    private static string ModelFolder => Path.Combine(RepoPaths.FindRoot(), "models");
 
-    private static Recipe LoadGaAs() =>
-        RecipeLoader.Load(Path.Combine(RecipeFolder, "gaas", "gaas-001-beta2-2x4-garreau1996.yaml"));
+    private static ModelDefinition LoadGaAs() =>
+        ModelLoader.Load(Path.Combine(ModelFolder, "gaas", "gaas-001-beta2-2x4-garreau1996.yaml"));
 
     [Fact]
-    public void Load_GaAsRecipe()
+    public void Load_GaAsModel()
     {
-        var recipe = LoadGaAs();
+        var model = LoadGaAs();
 
-        Assert.Equal("gaas-001-beta2-2x4-garreau1996", recipe.Id);
-        Assert.Null(recipe.Variant);
-        Assert.Equal("10.1103/PhysRevB.54.17638", recipe.Source.Doi);
-        Assert.Equal(5.6526, recipe.Crystal.A0);
-        Assert.Equal([0, 4], recipe.Cell.A2);
-        Assert.Equal(7, recipe.Defaults.TotalLayers);
-        Assert.Equal(4, recipe.Bulk.CompleteLayer);
-        Assert.Equal(8, recipe.Validation.Bonds.Count);
+        Assert.Equal("gaas-001-beta2-2x4-garreau1996", model.Id);
+        Assert.Null(model.Variant);
+        Assert.Equal("10.1103/PhysRevB.54.17638", model.Source.Doi);
+        Assert.Equal(5.6526, model.Crystal.A0);
+        Assert.Equal([0, 4], model.Cell.A2);
+        Assert.Equal(7, model.Defaults.TotalLayers);
+        Assert.Equal(4, model.Bulk.CompleteLayer);
+        Assert.Equal(8, model.Validation.Bonds.Count);
 
-        Assert.Equal(9, recipe.Coordinates.Rows.Count);
-        var ga11 = recipe.Coordinates.Rows.Single(row => row.Label == "Ga(11)");
+        Assert.Equal(9, model.Coordinates.Rows.Count);
+        var ga11 = model.Coordinates.Rows.Single(row => row.Label == "Ga(11)");
         Assert.Equal(0.762, ga11.Y);
         Assert.Equal(0.25, ga11.Extra["mirror_x"]);
 
-        var fix = Assert.Single(recipe.Fixes);
+        var fix = Assert.Single(model.Fixes);
         Assert.Equal(0.738, fix.Printed);
         Assert.Equal(ga11.Y, fix.Used);
     }
@@ -58,9 +58,9 @@ public class RecipeTests
     [Fact]
     public void Mirror_AtIsANumberOrARowColumn()
     {
-        var recipe = LoadGaAs();
-        var mirrors = recipe.Symmetry.Ops.Select(op => op.Mirror!).ToList();
-        var rows = recipe.Coordinates.Rows;
+        var model = LoadGaAs();
+        var mirrors = model.Symmetry.Ops.Select(op => op.Mirror!).ToList();
+        var rows = model.Coordinates.Rows;
 
         Assert.Equal(["y", "x"], mirrors.Select(mirror => mirror.Axis));
         Assert.Equal(0.375, mirrors[0].AtFor(rows[0]));
@@ -71,10 +71,10 @@ public class RecipeTests
     [Fact]
     public void Rows_WithoutLabelColumn_AreNamedElementAndRowNumber()
     {
-        var recipe = RecipeLoader.Parse(SmallYaml);
-        recipe.Validate();
+        var model = ModelLoader.Parse(SmallYaml);
+        model.Validate();
 
-        Assert.Equal(["As1", "Ga2"], recipe.Coordinates.Rows.Select(row => row.Label));
+        Assert.Equal(["As1", "Ga2"], model.Coordinates.Rows.Select(row => row.Label));
     }
 
     [Theory]
@@ -87,9 +87,9 @@ public class RecipeTests
     [InlineData("fixes:", "fixes: [{label: As9, field: y, printed: 1, used: 2}]", "fixes[1].label: no row is labelled 'As9'")]
     public void Validate_NamesTheProblem(string old, string replacement, string expected)
     {
-        var recipe = RecipeLoader.Parse(SmallYaml.Replace(old, replacement));
+        var model = ModelLoader.Parse(SmallYaml.Replace(old, replacement));
 
-        Assert.StartsWith(expected, Assert.Throws<RecipeException>(recipe.Validate).Message);
+        Assert.StartsWith(expected, Assert.Throws<ModelException>(model.Validate).Message);
     }
 
     [Theory]
@@ -107,7 +107,7 @@ public class RecipeTests
         {
             File.WriteAllText(path, SmallYaml.Replace(old, replacement));
 
-            Assert.StartsWith($"{Path.GetFileName(path)}: {expected}", Assert.Throws<RecipeException>(() => RecipeLoader.Load(path)).Message);
+            Assert.StartsWith($"{Path.GetFileName(path)}: {expected}", Assert.Throws<ModelException>(() => ModelLoader.Load(path)).Message);
         }
         finally
         {
@@ -116,9 +116,9 @@ public class RecipeTests
     }
 
     [Fact]
-    public void LoadAll_ReadsEveryRecipeInTheRepo()
+    public void LoadAll_ReadsEveryModelInTheRepo()
     {
-        Assert.Contains(RecipeLoader.LoadAll(RecipeFolder), recipe => recipe.Material == "GaAs");
+        Assert.Contains(ModelLoader.LoadAll(ModelFolder), model => model.Material == "GaAs");
     }
 
     [Fact]
@@ -129,11 +129,11 @@ public class RecipeTests
         {
             File.WriteAllText(Path.Combine(folder.FullName, "bad.yaml"), "id: only");
             File.WriteAllText(Path.Combine(folder.CreateSubdirectory("sub").FullName, "good.yaml"), SmallYaml);
-            var errors = new List<RecipeException>();
+            var errors = new List<ModelException>();
 
-            Assert.Single(RecipeLoader.LoadAll(folder.FullName, errors.Add));
+            Assert.Single(ModelLoader.LoadAll(folder.FullName, errors.Add));
             Assert.Equal("bad.yaml: material is missing", Assert.Single(errors).Message);
-            Assert.Throws<RecipeException>(() => RecipeLoader.LoadAll(folder.FullName));
+            Assert.Throws<ModelException>(() => ModelLoader.LoadAll(folder.FullName));
         }
         finally
         {

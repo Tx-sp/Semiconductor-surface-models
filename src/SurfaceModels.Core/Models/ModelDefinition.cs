@@ -1,7 +1,7 @@
-namespace SurfaceModels.Core.Recipes;
+namespace SurfaceModels.Core.Models;
 
-/// <summary>One surface model, as written in a file under recipes/.</summary>
-public class Recipe
+// One surface model, as written in a file under models/.
+public class ModelDefinition
 {
     private static readonly string[] Readers = ["fractional", "cartesian", "ideal_displacement"];
 
@@ -24,23 +24,23 @@ public class Recipe
     public Dictionary<string, string> Labels { get; set => field = value ?? []; } = [];
     public ValidationBlock Validation { get; set => field = value ?? new(); } = new();
 
-    /// <summary>Throws a <see cref="RecipeException"/> that names the field at the first failed check.</summary>
+    // Throws a ModelException that names the field at the first failed check.
     public void Validate()
     {
         if (string.IsNullOrWhiteSpace(Id))
-            throw new RecipeException("id: must not be empty");
+            throw new ModelException("id: must not be empty");
         if (!double.IsFinite(Crystal.A0) || Crystal.A0 <= 0)
-            throw new RecipeException($"crystal.a0: must be a positive number, got {Crystal.A0}");
+            throw new ModelException($"crystal.a0: must be a positive number, got {Crystal.A0}");
         if (Cell.A1.Length != 2 || Cell.A2.Length != 2)
-            throw new RecipeException("cell: a1 and a2 must have two values each");
+            throw new ModelException("cell: a1 and a2 must have two values each");
         if (!Readers.Contains(Coordinates.Reader))
-            throw new RecipeException($"coordinates.reader: must be one of {string.Join(" | ", Readers)}, got '{Coordinates.Reader}'");
+            throw new ModelException($"coordinates.reader: must be one of {string.Join(" | ", Readers)}, got '{Coordinates.Reader}'");
 
         var rows = Coordinates.Rows; // parsing checks the number and type of the values
         for (var i = 0; i < Fixes.Count; i++)
         {
             if (rows.All(row => row.Label != Fixes[i].Label))
-                throw new RecipeException($"fixes[{i + 1}].label: no row is labelled '{Fixes[i].Label}'");
+                throw new ModelException($"fixes[{i + 1}].label: no row is labelled '{Fixes[i].Label}'");
         }
     }
 }
