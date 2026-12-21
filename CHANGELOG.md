@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased · Builder
+- Core: StructureBuilder with the fractional reader (symmetry copies, fixes, reference-layer completion, ideal zincblende (001) layers, A0 scaling, vacuum)
+- GaAs(001) beta2(2x4) built in C# matches the Python output (max deviation 6.1e-9 Å, same atom order)
+- TUI: build and save from the build screen; `--build` option
+
 ## Unreleased · TUI
 - Renamed recipes to models (`models/`, ModelDefinition, ModelLoader)
 - TUI built

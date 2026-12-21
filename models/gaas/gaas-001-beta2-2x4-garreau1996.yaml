@@ -50,14 +50,17 @@ fixes:
 
 symmetry:                    
   plane_group: null          
-  ops:
-    - mirror: {axis: y, at: 0.375}            # y -> 0.75 - y
+  ops:                         # nested loops, first listed = outer loop (same atom order as the Python script)
     - mirror: {axis: x, at: column mirror_x}  # x -> 2m - x, m per row
+    - mirror: {axis: y, at: 0.375}            # y -> 0.75 - y
    
 
 bulk:
-  complete_layer: 4            
-  ideal_below: true            
+  reference_layer: 4         # layer whose ideal sites define the stacking (partly tabulated here)
+  reference_offset: [0, 0]   # lateral offset of that layer's ideal sites, in units of a = a0/sqrt(2)
+  reference_z: 0.0           # height of that layer, in the coordinates' z units (a0)
+  complete_reference_layer: true   # fill the empty ideal sites of the reference layer
+  ideal_below: true          # add ideal layers below down to total_layers
 
 defaults:                      # what the TUI shows
   total_layers: 7

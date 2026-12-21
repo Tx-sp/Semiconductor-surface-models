@@ -42,7 +42,10 @@ public class ModelLoaderTests
         Assert.Equal(5.6526, model.Crystal.A0);
         Assert.Equal([0, 4], model.Cell.A2);
         Assert.Equal(7, model.Defaults.TotalLayers);
-        Assert.Equal(4, model.Bulk.CompleteLayer);
+        Assert.Equal(4, model.Bulk.ReferenceLayer);
+        Assert.Equal([0, 0], model.Bulk.ReferenceOffset);
+        Assert.True(model.Bulk.CompleteReferenceLayer);
+        Assert.True(model.Bulk.IdealBelow);
         Assert.Equal(8, model.Validation.Bonds.Count);
 
         Assert.Equal(9, model.Coordinates.Rows.Count);
@@ -62,10 +65,10 @@ public class ModelLoaderTests
         var mirrors = model.Symmetry.Ops.Select(op => op.Mirror!).ToList();
         var rows = model.Coordinates.Rows;
 
-        Assert.Equal(["y", "x"], mirrors.Select(mirror => mirror.Axis));
-        Assert.Equal(0.375, mirrors[0].AtFor(rows[0]));
-        Assert.Equal(0.50, mirrors[1].AtFor(rows[0]));
-        Assert.Equal(0.25, mirrors[1].AtFor(rows[8]));
+        Assert.Equal(["x", "y"], mirrors.Select(mirror => mirror.Axis));
+        Assert.Equal(0.50, mirrors[0].AtFor(rows[0]));
+        Assert.Equal(0.25, mirrors[0].AtFor(rows[8]));
+        Assert.Equal(0.375, mirrors[1].AtFor(rows[0]));
     }
 
     [Fact]
@@ -85,6 +88,10 @@ public class ModelLoaderTests
     [InlineData("a2: [0, 1]", "a2: [0, 1, 0]", "cell: a1 and a2 must have two values each")]
     [InlineData("reader: fractional", "reader: polar", "coordinates.reader: must be one of")]
     [InlineData("fixes:", "fixes: [{label: As9, field: y, printed: 1, used: 2}]", "fixes[1].label: no row is labelled 'As9'")]
+    [InlineData("fixes:", "fixes: [{label: As1, field: w, printed: 1, used: 2}]", "fixes[1].field: must be x, y, z")]
+    [InlineData("fixes:", "bulk: {ideal_below: true}", "bulk.reference_layer: is needed")]
+    [InlineData("fixes:", "bulk: {reference_layer: 3}", "bulk.reference_layer: no row is in layer 3")]
+    [InlineData("fixes:", "bulk: {reference_layer: 2, reference_offset: [0]}", "bulk.reference_offset: must have two numbers")]
     public void Validate_NamesTheProblem(string old, string replacement, string expected)
     {
         var model = ModelLoader.Parse(SmallYaml.Replace(old, replacement));
@@ -98,7 +105,7 @@ public class ModelLoaderTests
     [InlineData(", a0: 5.65", "", "crystal.a0 is missing")]
     [InlineData("a1: [1, 0]", "a1: [1, b]", "cell.a1[2]: 'b' is not a number")]
     [InlineData("fixes:", "fixs:", "fixs: ")]
-    [InlineData("fixes:", "bulk: {complete_layer: four}", "bulk.complete_layer: ")]
+    [InlineData("fixes:", "bulk: {reference_layer: four}", "bulk.reference_layer: ")]
     [InlineData("id: test", "id: [", "not valid yaml")]
     public void Load_NamesFileAndField(string old, string replacement, string expected)
     {

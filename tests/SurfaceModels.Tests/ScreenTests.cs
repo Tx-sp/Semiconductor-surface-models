@@ -93,12 +93,70 @@ public class ScreenTests
     }
 
     [Fact]
-    public void Build_WithoutPreviewData()
+    public void Build_WhenTheModelCannotBeBuilt()
     {
         var model = GaAs;
-        model.Id = "something-else";
+        model.Coordinates.Reader = "cartesian";
+        var screen = new BuildScreen(Root, model);
 
-        Assert.Contains("no preview yet", Render(new BuildScreen(Root, model).Body(150), 150));
+        Assert.Contains("no preview yet", Render(screen.Body(150), 150));
+        Assert.Contains("not built: coordinates.reader 'cartesian'", Render(screen.Footer(), 150));
+    }
+
+    [Fact]
+    public void Check_ModelColumnComesFromTheBuiltStructure()
+    {
+        var text = Render(new BuildScreen(Root, GaAs).Body(150), 150);
+
+        Assert.Matches(@"As\(1\)-As\(1\)\s+2\.510\s+2\.51\s+0\.000", text);
+        Assert.Matches(@"Ga\(11\)-As\(10\)\s+2\.373\s+2\.37\s+\+0\.003", text);
+        Assert.Matches(@"height As\(1\)-Ga\(2\)\s+1\.775\s+1\.77", text);
+        Assert.Contains("table + ideal", text); // layer 4: Ga(11) and ideal Ga
+    }
+
+    [Fact]
+    public void BuildOutput_WritesExtxyzAndNamesMissingWriters()
+    {
+        var root = Directory.CreateTempSubdirectory();
+        try
+        {
+            var settings = new BuildSettings(GaAs);
+            var result = BuildOutput.BuildAndSave(root.FullName, GaAs, settings.ForBuilder(), ["extxyz", "cif"]);
+
+            Assert.Equal(["output/gaas-001-beta2-2x4-garreau1996.extxyz"], result.Saved);
+            Assert.Equal(["cif"], result.NotYet);
+            Assert.True(File.Exists(Path.Combine(root.FullName, "output", "gaas-001-beta2-2x4-garreau1996.extxyz")));
+            Assert.Matches(@"^saved output/gaas-001-beta2-2x4-garreau1996\.extxyz · 50 atoms · \d+\.\d\d s · cif not yet$", result.Summary);
+        }
+        finally
+        {
+            root.Delete(recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData(new[] { "--build" }, "usage: --build")]
+    [InlineData(new[] { "--build", "nope" }, "no model with id 'nope'")]
+    [InlineData(new[] { "--build", "gaas-001-beta2-2x4-garreau1996", "--layers", "3" }, "at least 4 layers")]
+    [InlineData(new[] { "--build", "gaas-001-beta2-2x4-garreau1996", "--a0", "5,6" }, "--a0: '5,6' is not a number")]
+    [InlineData(new[] { "--build", "gaas-001-beta2-2x4-garreau1996", "--size", "2" }, "unknown option '--size'")]
+    public void BuildCommand_ReportsBadArguments(string[] args, string expected)
+    {
+        var error = new StringWriter();
+        var original = Console.Error;
+        int code;
+        try
+        {
+            Console.SetError(error);
+            code = BuildCommand.Run(args);
+        }
+        finally
+        {
+            Console.SetError(original);
+        }
+
+        Assert.Equal(1, code);
+        Assert.Contains(expected, error.ToString());
     }
 
     [Theory]

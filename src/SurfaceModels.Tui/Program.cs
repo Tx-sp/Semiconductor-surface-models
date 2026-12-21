@@ -5,11 +5,18 @@ using SurfaceModels.Core.Models;
 using SurfaceModels.Tui;
 using SurfaceModels.Tui.Screens;
 
+// Non-interactive build: writes output/<id>.extxyz and prints one line
+if (args is ["--build", ..])
+{
+    Console.OutputEncoding = Encoding.UTF8;
+    return BuildCommand.Run(args);
+}
+
 // Hidden option for comparing the look: writes the screens as HTML files and exits
 var snapshotFolder = args is ["--snapshot", var folder] ? folder : null;
 if (args.Length > 0 && snapshotFolder is null)
 {
-    Console.Error.WriteLine("Usage: SurfaceModels.Tui [--snapshot <folder>]");
+    Console.Error.WriteLine($"Usage: SurfaceModels.Tui [{BuildCommand.Usage}]");
     return 1;
 }
 if (snapshotFolder is null && (Console.IsInputRedirected || Console.IsOutputRedirected))

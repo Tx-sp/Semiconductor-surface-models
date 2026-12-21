@@ -18,4 +18,7 @@ public sealed class BuildSettings(ModelDefinition model)
     public double Vacuum { get; set; } = model.Defaults.Vacuum;
 
     public List<string> Formats { get; set; } = model.Defaults.Formats.Count > 0 ? [.. model.Defaults.Formats] : [AllFormats[0]];
+
+    // The values the builder needs.
+    public Core.Building.BuildSettings ForBuilder() => new(A0, Layers, Vacuum);
 }

@@ -6,6 +6,9 @@ __pycache__/
 .pytest_cache/
 .ipynb_checkpoints/
 
+# Build output of the C# tool (repo root only; the Python output folders stay tracked)
+/output/
+
 # .NET
 bin/
 obj/

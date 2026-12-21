@@ -39,8 +39,42 @@ public class ModelDefinition
         var rows = Coordinates.Rows; // parsing checks the number and type of the values
         for (var i = 0; i < Fixes.Count; i++)
         {
-            if (rows.All(row => row.Label != Fixes[i].Label))
-                throw new ModelException($"fixes[{i + 1}].label: no row is labelled '{Fixes[i].Label}'");
+            var fix = Fixes[i];
+            var row = rows.FirstOrDefault(row => row.Label == fix.Label)
+                ?? throw new ModelException($"fixes[{i + 1}].label: no row is labelled '{fix.Label}'");
+            if (fix.Field is not ("x" or "y" or "z") && !row.Extra.ContainsKey(fix.Field))
+                throw new ModelException($"fixes[{i + 1}].field: must be x, y, z or a number column, got '{fix.Field}'");
+            if (!double.IsFinite(fix.Used))
+                throw new ModelException($"fixes[{i + 1}].used: must be a number");
         }
+        ValidateBulk(rows);
+    }
+
+    private void ValidateBulk(IReadOnlyList<TableRow> rows)
+    {
+        if (Bulk.ReferenceOffset.Length != 2 || !Bulk.ReferenceOffset.All(double.IsFinite))
+            throw new ModelException("bulk.reference_offset: must have two numbers");
+        if (!double.IsFinite(Bulk.ReferenceZ))
+            throw new ModelException("bulk.reference_z: must be a number");
+        if (Bulk.ReferenceLayer is null)
+        {
+            if (Bulk.CompleteReferenceLayer || Bulk.IdealBelow)
+                throw new ModelException("bulk.reference_layer: is needed for complete_reference_layer and ideal_below");
+            return;
+        }
+
+        var layer = Bulk.ReferenceLayer.Value;
+        if (layer < 1)
+            throw new ModelException($"bulk.reference_layer: must be 1 or more, got {layer}");
+        // The ideal sites take the element of the tabulated atoms of that layer
+        var elements = rows.Where(row => row.Layer == layer).Select(row => row.Element).Distinct().ToList();
+        if (elements.Count != 1)
+        {
+            throw new ModelException(elements.Count == 0
+                ? $"bulk.reference_layer: no row is in layer {layer}"
+                : $"bulk.reference_layer: layer {layer} has more than one element ({string.Join(", ", elements)})");
+        }
+        if (Bulk.IdealBelow && !Crystal.Elements.Contains(elements[0]))
+            throw new ModelException($"crystal.elements: must contain {elements[0]}, the element of layer {layer}");
     }
 }

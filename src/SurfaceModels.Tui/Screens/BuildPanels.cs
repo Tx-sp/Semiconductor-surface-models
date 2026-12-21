@@ -1,5 +1,6 @@
 using System.Globalization;
 using Spectre.Console;
+using SurfaceModels.Core.Building;
 using SurfaceModels.Core.Model;
 using SurfaceModels.Core.Models;
 
@@ -55,11 +56,11 @@ public static class BuildPanels
         Add(grid, "formula", White($"{Formula(model, structure)}  ·  {structure.Atoms.Count} atoms"));
         Add(grid, "cell", White(Format($"{Length([a.X, a.Y]):F3} × {Length([b.X, b.Y]):F3} Å   ({area:F1} Å²)")));
         Add(grid, "slab", White(Format($"{thickness:F2} Å thick  ·  {thickness + 2 * vacuum:F2} Å with 2 × {vacuum:0.##} Å vacuum")));
-        Add(grid, "bottom", White(Bottom(model, structure)));
+        Add(grid, "bottom", White(Bottom(structure)));
         return grid;
     }
 
-    public static Table Layers(ModelDefinition model, Structure structure)
+    public static Table Layers(Structure structure)
     {
         var top = structure.Atoms.Max(atom => atom.Position.Z);
         var table = Theme.SimpleTable()
@@ -70,34 +71,62 @@ public static class BuildPanels
             var atoms = layer.GroupBy(atom => atom.Element).Select(group => $"{group.Count()} {group.Key}");
             table.AddRow(White($"L{layer.Key}"), Ice(Format($"{layer.Average(atom => atom.Position.Z) - top:0.00}")),
                 White(string.Join(", ", atoms)),
-                IsInTable(model, layer.Key) ? $"[{Theme.Neon}]table[/]" : Dim("ideal bulk"));
+                From(layer));
         }
         return table;
     }
 
-    // Published distances; model and Δ are filled once the core can build the model.
-    public static Panel Check(ValidationBlock validation)
+    // Published distances next to the same distances in the built structure, found by the atom labels
+    // (a label also stands for its symmetry copies). Without a structure the model column stays empty.
+    public static Panel Check(ValidationBlock validation, Structure? structure)
     {
         var table = Theme.SimpleTable()
             .AddColumn(Dim("bond (Å)")).AddColumn(new TableColumn(Dim("model")).RightAligned())
             .AddColumn(new TableColumn(Dim("paper")).RightAligned()).AddColumn(new TableColumn(Dim("Δ")).RightAligned()).AddColumn("");
         foreach (var bond in validation.Bonds.Where(entry => entry is { Count: 3 }))
-            table.AddRow(White($"{bond[0]}-{bond[1]}"), Ice("–"), Dim(bond[2]), "", "");
+        {
+            var model = structure is null ? null : LabelGeometry.Bond(structure, bond[0], bond[1]);
+            AddCheckRow(table, $"{bond[0]}-{bond[1]}", model, bond[2]);
+        }
         foreach (var height in validation.Heights.Where(entry => entry is { Count: 3 }))
-            table.AddRow(White($"height {height[0]}-{height[1]}"), Ice("–"), Dim(height[2]), "", "");
+        {
+            var model = structure is null ? null : LabelGeometry.Height(structure, height[0], height[1]);
+            AddCheckRow(table, $"height {height[0]}-{height[1]}", model, height[2]);
+        }
 
         var title = string.IsNullOrWhiteSpace(validation.Table) ? "CHECK vs PAPER" : $"CHECK vs PAPER · {validation.Table}";
         return Theme.Panel(table.Rows.Count > 0 ? table : new Markup(Dim("no reference values")), title, 2, 0);
     }
 
-    private static bool IsInTable(ModelDefinition model, int layer) => model.Coordinates.Rows.Any(row => row.Layer == layer);
+    private static void AddCheckRow(Table table, string name, double? model, string paper)
+    {
+        var delta = model is { } value && double.TryParse(paper, NumberStyles.Float, CultureInfo.InvariantCulture, out var published)
+            ? Format($"{value - published:+0.000;-0.000;0.000}")
+            : "";
+        table.AddRow(White(name), Ice(model is { } m ? Format($"{m:F3}") : "–"), Dim(paper), White(delta), "");
+    }
 
-    private static string Bottom(ModelDefinition model, Structure structure)
+    // True when a layer has atoms from the table or its symmetry copies.
+    private static bool IsInTable(Structure structure, int layer) =>
+        structure.Atoms.Any(atom => atom.Layer == layer && atom.Origin is Origin.Table or Origin.Symmetry);
+
+    private static string From(IEnumerable<Atom> layer)
+    {
+        var origins = layer.Select(atom => atom.Origin == Origin.IdealBulk).Distinct().ToList();
+        return origins switch
+        {
+            [false] => $"[{Theme.Neon}]table[/]",
+            [true] => Dim("ideal bulk"),
+            _ => $"[{Theme.Neon}]table[/] {Dim("+ ideal")}",
+        };
+    }
+
+    private static string Bottom(Structure structure)
     {
         if (structure.Atoms.MinBy(atom => atom.Position.Z)!.Element == "H")
             return "H passivated";
         var last = structure.Atoms.Max(atom => atom.Layer);
-        return last < 2 || IsInTable(model, last) || IsInTable(model, last - 1)
+        return last < 2 || IsInTable(structure, last) || IsInTable(structure, last - 1)
             ? "bare"
             : $"bare, layers {last - 1}-{last} ideal bulk (fix for relaxation)";
     }

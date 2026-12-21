@@ -56,10 +56,22 @@ public class Fix
     public string? Note { get; set; }
 }
 
+// How the ideal crystal continues below the table.
 public class BulkInfo
 {
-    // Layer whose empty sites are filled with ideal positions; null = none.
-    public int? CompleteLayer { get; set; }
+    // Layer whose ideal sites define the stacking; null = no ideal bulk at all.
+    public int? ReferenceLayer { get; set; }
+
+    // Lateral offset of the reference layer's ideal sites, in units of a = a0/sqrt(2).
+    public double[] ReferenceOffset { get; set => field = value ?? []; } = [0, 0];
+
+    // Height of the reference layer, in the z units of the coordinates.
+    public double ReferenceZ { get; set; }
+
+    // Fill the ideal sites of the reference layer that have no tabulated atom.
+    public bool CompleteReferenceLayer { get; set; }
+
+    // Add ideal layers below the reference layer down to the total number of layers.
     public bool IdealBelow { get; set; }
 }
 

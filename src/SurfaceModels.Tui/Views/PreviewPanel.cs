@@ -1,7 +1,6 @@
 using System.Globalization;
 using Spectre.Console;
 using Spectre.Console.Rendering;
-using SurfaceModels.Core.IO;
 using SurfaceModels.Core.Model;
 using SurfaceModels.Core.Models;
 using SurfaceModels.Tui.Screens;
@@ -16,23 +15,13 @@ public static class PreviewPanel
     private const int ColumnEnd = 2;  // right padding of the last grid column
     private const int InfoRowWidth = 110; // narrower windows get the layers below the summary
 
-    // Stand-in data until the core builder exists: output files of the Python scripts, per model id.
-    private static readonly Dictionary<string, string> PythonOutputs = new()
-    {
-        ["gaas-001-beta2-2x4-garreau1996"] = "GaAs/output/garreau_beta2_2x4.extxyz",
-    };
-
-    // The structure to preview, or null when there is none for this model.
-    public static Structure? Load(string root, ModelDefinition model) =>
-        PythonOutputs.TryGetValue(model.Id, out var path) ? ExtxyzReader.Read(Path.Combine(root, path)) : null;
-
     public static Panel Render(ModelDefinition model, Structure? structure, int slice, double vacuum, int width)
     {
         if (structure is null || structure.Atoms.Count == 0)
             return Theme.Panel(new Markup($"[{Theme.Dim}]no preview yet[/]"), "PREVIEW", 2, 1);
 
         var summary = BuildPanels.Summary(model, structure, vacuum);
-        var layers = BuildPanels.Layers(model, structure);
+        var layers = BuildPanels.Layers(structure);
         IRenderable info = width < InfoRowWidth
             ? new Rows(summary, layers)
             : new Grid().AddColumn().AddColumn(new GridColumn().PadLeft(6)).AddRow(summary, layers);
