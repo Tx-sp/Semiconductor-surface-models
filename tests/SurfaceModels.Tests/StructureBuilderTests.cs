@@ -2,8 +2,8 @@ using System.Globalization;
 using SurfaceModels.Core;
 using SurfaceModels.Core.Building;
 using SurfaceModels.Core.IO;
-using SurfaceModels.Core.Model;
 using SurfaceModels.Core.Models;
+using SurfaceModels.Core.Structures;
 using Xunit.Abstractions;
 
 namespace SurfaceModels.Tests;
@@ -12,6 +12,27 @@ public class StructureBuilderTests(ITestOutputHelper output)
 {
     private const double A0 = 5.6526;
     private static readonly string Root = RepoPaths.FindRoot();
+
+    // One Si atom per layer, everything below the first layer is ideal
+    private const string SiYaml = """
+        id: si
+        material: Si
+        surface_name: "(001)"
+        reconstruction: (1x1)
+        name: Test
+        source: {citation: Nobody}
+        crystal: {structure: diamond, elements: [Si], surface: "001", a0: 5.43}
+        cell: {a1: [1, 0], a2: [0, 1]}
+        coordinates:
+          reader: fractional
+          xy_units: cell
+          z_units: a0
+          z_direction: up
+          columns: [element, layer, x, y, z]
+          rows:
+            - [Si, 1, 0.0, 0.0, 0.0]
+        bulk: {reference_layer: 1, complete_reference_layer: true, ideal_below: true}
+        """;
 
     private static ModelDefinition LoadGaAs() =>
         ModelLoader.Load(Path.Combine(Root, "models", "gaas", "gaas-001-beta2-2x4-garreau1996.yaml"));
@@ -192,6 +213,40 @@ public class StructureBuilderTests(ITestOutputHelper output)
     public void PaperCheck_ComparesRoundedToThreeDecimals(double? model, bool expected)
     {
         Assert.Equal(expected, new PaperCheck("bond", model, "2.50").IsWithin);
+    }
+
+    [Fact]
+    public void Diamond_WithOneElementBuilds()
+    {
+        var structure = StructureBuilder.Build(ModelLoader.Parse(SiYaml), new BuildSettings(5.43, 6, 10));
+
+        Assert.Equal(6, structure.Atoms.Count);
+        Assert.All(structure.Atoms, atom => Assert.Equal("Si", atom.Element));
+        Assert.Equal(5.43 * Math.Sqrt(3) / 4, LabelGeometry.Shortest(structure, _ => true, _ => true)!.Value, 1e-9);
+    }
+
+    [Theory]
+    [InlineData("complete_reference_layer: true, ideal_below: true")]
+    [InlineData("complete_reference_layer: true")]
+    [InlineData("ideal_below: true")]
+    public void IdealLayers_AreOnlySupportedFor001(string bulk)
+    {
+        var model = ModelLoader.Parse(SiYaml
+            .Replace("surface: \"001\"", "surface: \"111\"")
+            .Replace("complete_reference_layer: true, ideal_below: true", bulk));
+
+        var error = Assert.Throws<NotImplementedException>(() => StructureBuilder.Build(model, new BuildSettings(5.43, 6, 10)));
+
+        Assert.Equal("crystal.surface '111': ideal layers are only supported for 001 yet", error.Message);
+    }
+
+    [Fact]
+    public void Surface111_WithoutIdealLayersBuilds()
+    {
+        var model = ModelLoader.Parse(SiYaml.Replace("surface: \"001\"", "surface: \"111\"")
+            .Replace("bulk: {reference_layer: 1, complete_reference_layer: true, ideal_below: true}", "bulk:"));
+
+        Assert.Single(StructureBuilder.Build(model, new BuildSettings(5.43, 1, 10)).Atoms);
     }
 
     [Fact]

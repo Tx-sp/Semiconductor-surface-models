@@ -1,6 +1,6 @@
 using System.Globalization;
-using SurfaceModels.Core.Model;
 using SurfaceModels.Core.Models;
+using SurfaceModels.Core.Structures;
 
 namespace SurfaceModels.Core.Building;
 
@@ -44,6 +44,8 @@ public static class StructureBuilder
 
     private static void Check(ModelDefinition model, BuildSettings settings)
     {
+        if (model.Crystal.Surface != "001" && (model.Bulk.CompleteReferenceLayer || model.Bulk.IdealBelow))
+            throw new NotImplementedException($"crystal.surface '{model.Crystal.Surface}': ideal layers are only supported for 001 yet");
         if (!double.IsFinite(settings.A0) || settings.A0 <= 0)
             throw new ArgumentException($"A0: must be larger than 0, got {settings.A0.ToString(CultureInfo.InvariantCulture)}");
         if (!double.IsFinite(settings.Vacuum) || settings.Vacuum < 0)

@@ -1,5 +1,5 @@
-using SurfaceModels.Core.Model;
 using SurfaceModels.Core.Models;
+using SurfaceModels.Core.Structures;
 
 namespace SurfaceModels.Core.Building;
 

@@ -1,9 +1,10 @@
+using SurfaceModels.Core.Building;
 using SurfaceModels.Core.Models;
 
 namespace SurfaceModels.Tui.Screens;
 
 // What the user can change before building; starts with the defaults of the model.
-public sealed class BuildSettings(ModelDefinition model)
+public sealed class SettingsForm(ModelDefinition model)
 {
     public static readonly string[] AllFormats = ["extxyz", "cif", "poscar"];
 
@@ -20,5 +21,5 @@ public sealed class BuildSettings(ModelDefinition model)
     public List<string> Formats { get; set; } = model.Defaults.Formats.Count > 0 ? [.. model.Defaults.Formats] : [AllFormats[0]];
 
     // The values the builder needs.
-    public Core.Building.BuildSettings ForBuilder() => new(A0, Layers, Vacuum);
+    public BuildSettings ForBuilder() => new(A0, Layers, Vacuum);
 }

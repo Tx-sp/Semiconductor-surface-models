@@ -21,7 +21,6 @@ public class ModelDefinition
     public SymmetryBlock Symmetry { get; set => field = value ?? new(); } = new();
     public BulkInfo Bulk { get; set => field = value ?? new(); } = new();
     public Defaults Defaults { get; set => field = value ?? new(); } = new();
-    public Dictionary<string, string> Labels { get; set => field = value ?? []; } = [];
     public ValidationBlock Validation { get; set => field = value ?? new(); } = new();
 
     // Throws a ModelException that names the field at the first failed check.
@@ -31,6 +30,7 @@ public class ModelDefinition
             throw new ModelException("id: must not be empty");
         if (!double.IsFinite(Crystal.A0) || Crystal.A0 <= 0)
             throw new ModelException($"crystal.a0: must be a positive number, got {Crystal.A0}");
+        ValidateCrystal();
         if (Cell.A1.Length != 2 || Cell.A2.Length != 2)
             throw new ModelException("cell: a1 and a2 must have two values each");
         if (!Readers.Contains(Coordinates.Reader))
@@ -49,6 +49,19 @@ public class ModelDefinition
         }
         ValidateBulk(rows);
         ValidateBonds();
+    }
+
+    private void ValidateCrystal()
+    {
+        if (Crystal.Structure is not ("zincblende" or "diamond"))
+            throw new ModelException($"crystal.structure: must be zincblende or diamond, got '{Crystal.Structure}'");
+        if (Crystal.Surface is not ("001" or "111"))
+            throw new ModelException($"crystal.surface: must be 001 or 111, got '{Crystal.Surface}'");
+        var elements = string.Join(", ", Crystal.Elements);
+        if (Crystal.Structure == "zincblende" && (Crystal.Elements.Count != 2 || Crystal.Elements.Distinct().Count() != 2))
+            throw new ModelException($"crystal.elements: zincblende needs exactly 2 different elements, got [{elements}]");
+        if (Crystal.Structure == "diamond" && Crystal.Elements.Count != 1)
+            throw new ModelException($"crystal.elements: diamond needs exactly 1 element, got [{elements}]");
     }
 
     private void ValidateBonds()

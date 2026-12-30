@@ -1,7 +1,7 @@
 using System.Globalization;
 using SurfaceModels.Core;
 using SurfaceModels.Core.IO;
-using SurfaceModels.Core.Model;
+using SurfaceModels.Core.Structures;
 
 namespace SurfaceModels.Tests;
 

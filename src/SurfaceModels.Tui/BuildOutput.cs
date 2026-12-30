@@ -2,8 +2,8 @@ using System.Diagnostics;
 using System.Globalization;
 using SurfaceModels.Core.Building;
 using SurfaceModels.Core.IO;
-using SurfaceModels.Core.Model;
 using SurfaceModels.Core.Models;
+using SurfaceModels.Core.Structures;
 
 namespace SurfaceModels.Tui;
 

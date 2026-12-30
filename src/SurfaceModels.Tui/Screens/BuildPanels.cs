@@ -1,8 +1,8 @@
 using System.Globalization;
 using Spectre.Console;
 using SurfaceModels.Core.Building;
-using SurfaceModels.Core.Model;
 using SurfaceModels.Core.Models;
+using SurfaceModels.Core.Structures;
 
 namespace SurfaceModels.Tui.Screens;
 
@@ -29,7 +29,7 @@ public static class BuildPanels
     }
 
     // selected: row number; null = the selection is in another panel.
-    public static Panel Settings(ModelDefinition model, BuildSettings settings, int? selected)
+    public static Panel Settings(ModelDefinition model, SettingsForm settings, int? selected)
     {
         (string Label, string Value, string Hint)[] rows =
         [
@@ -52,7 +52,7 @@ public static class BuildPanels
     }
 
     // selected: null = the selection is in another panel. Without a build only Build and Back are available.
-    public static Panel Actions(ModelDefinition model, BuildSettings settings, BuildAction? selected, bool isBuilt)
+    public static Panel Actions(ModelDefinition model, SettingsForm settings, BuildAction? selected, bool isBuilt)
     {
         var table = string.IsNullOrWhiteSpace(model.Validation.Table) ? "the paper" : model.Validation.Table;
         (BuildAction Action, string Name, string Description)[] rows =

@@ -1,4 +1,4 @@
-using SurfaceModels.Core.Model;
+using SurfaceModels.Core.Structures;
 
 namespace SurfaceModels.Core.Building;
 

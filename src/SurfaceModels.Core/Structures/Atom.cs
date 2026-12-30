@@ -1,4 +1,4 @@
-namespace SurfaceModels.Core.Model;
+namespace SurfaceModels.Core.Structures;
 
 // How an atom got into the structure.
 public enum Origin

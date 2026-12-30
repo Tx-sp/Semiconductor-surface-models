@@ -2,8 +2,8 @@ using System.Globalization;
 using Spectre.Console;
 using Spectre.Console.Rendering;
 using SurfaceModels.Core.Building;
-using SurfaceModels.Core.Model;
 using SurfaceModels.Core.Models;
+using SurfaceModels.Core.Structures;
 
 namespace SurfaceModels.Tui.Screens;
 
@@ -18,7 +18,7 @@ public sealed class BuildScreen
 
     private readonly string _root;
     private readonly ModelDefinition _model;
-    private readonly BuildSettings _settings;
+    private readonly SettingsForm _settings;
     private readonly AseViewer _aseViewer;
     private readonly Viewport _viewport = new();
     private Action _redraw = () => { }; // set by Run; without a console there is nothing to draw
@@ -35,7 +35,7 @@ public sealed class BuildScreen
     {
         _root = root;
         _model = model;
-        _settings = new BuildSettings(model);
+        _settings = new SettingsForm(model);
         _aseViewer = aseViewer ?? AseViewer.Shared;
         _status = _buildStatus;
     }
@@ -124,7 +124,7 @@ public sealed class BuildScreen
     }
 
     // Changes the settings. A new A0, layers or vacuum makes the build outdated; new formats do not.
-    public void Change(Action<BuildSettings> change)
+    public void Change(Action<SettingsForm> change)
     {
         var (before, formats) = (_settings.ForBuilder(), _settings.Formats.ToList());
         change(_settings);
@@ -278,8 +278,8 @@ public sealed class BuildScreen
             .InstructionsText($"[{Theme.Dim}]space toggle   ⏎ accept[/]")
             .HighlightStyle(new Style(Color.FromHex(Theme.Neon)))
             .Required()
-            .AddChoices(BuildSettings.AllFormats);
-        foreach (var format in current.Intersect(BuildSettings.AllFormats))
+            .AddChoices(SettingsForm.AllFormats);
+        foreach (var format in current.Intersect(SettingsForm.AllFormats))
             prompt.Select(format);
         return AnsiConsole.Prompt(prompt);
     }

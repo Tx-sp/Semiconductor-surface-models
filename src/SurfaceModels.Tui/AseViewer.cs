@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using SurfaceModels.Core.IO;
-using SurfaceModels.Core.Model;
+using SurfaceModels.Core.Structures;
 
 namespace SurfaceModels.Tui;
 
@@ -18,6 +18,25 @@ public interface IProcessStarter
 // Opens a structure in the viewer of ASE, which needs Python with ase and tkinter.
 public sealed class AseViewer(IProcessStarter processes, string folder)
 {
+    // Same as "python -m ase gui <file>", but without the movie toolbar that ASE 3.30 shows above the atoms
+    // even for one structure. ASE has no setting for it. Older versions have no toolbar; if ASE changes, it is just shown.
+    private const string ViewerScript = """
+        import sys
+        from ase.cli.main import main
+        try:
+            from ase.gui.ui import ASEGUIWindow
+            create = ASEGUIWindow.__init__
+            def create_without_toolbar(self, *args, **kwargs):
+                create(self, *args, **kwargs)
+                if hasattr(self, 'moviebar'):
+                    self.moviebar.tkframe.pack_forget()
+            ASEGUIWindow.__init__ = create_without_toolbar
+        except (ImportError, AttributeError):
+            pass
+        sys.argv = ['ase', 'gui', sys.argv[1]]
+        main()
+        """;
+
     private static readonly TimeSpan SearchLimit = TimeSpan.FromSeconds(15);
 
     // Searched once, on first use; null = not found.
@@ -37,7 +56,7 @@ public sealed class AseViewer(IProcessStarter processes, string folder)
         Directory.CreateDirectory(folder);
         var path = Path.Combine(folder, $"{id}.extxyz");
         ExtxyzWriter.Write(path, structure);
-        return _python.Value is { } python && processes.Start(python, ["-m", "ase", "gui", path]);
+        return _python.Value is { } python && processes.Start(python, ["-c", ViewerScript, path]);
     }
 
     private sealed class ProcessStarter : IProcessStarter

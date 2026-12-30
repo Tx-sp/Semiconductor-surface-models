@@ -100,7 +100,7 @@ public class ScreenTests
     [Fact]
     public void Settings_DoNotWrapWithAllFormats()
     {
-        var settings = new BuildSettings(GaAs) { Formats = [.. BuildSettings.AllFormats] };
+        var settings = new SettingsForm(GaAs) { Formats = [.. SettingsForm.AllFormats] };
 
         var text = Render(BuildPanels.Settings(GaAs, settings, 3), BuildScreen.SettingsWidth);
 
@@ -166,7 +166,7 @@ public class ScreenTests
         var root = Directory.CreateTempSubdirectory();
         try
         {
-            var settings = new BuildSettings(GaAs);
+            var settings = new SettingsForm(GaAs);
             var result = BuildOutput.BuildAndSave(root.FullName, GaAs, settings.ForBuilder(), ["extxyz", "cif"]);
 
             Assert.Equal(["output/gaas-001-beta2-2x4-garreau1996.extxyz"], result.Saved);

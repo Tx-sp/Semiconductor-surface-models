@@ -1,5 +1,5 @@
 using Spectre.Console;
-using SurfaceModels.Core.Model;
+using SurfaceModels.Core.Structures;
 using SurfaceModels.Tui;
 using SurfaceModels.Tui.Views;
 

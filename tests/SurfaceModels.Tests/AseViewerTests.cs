@@ -1,5 +1,5 @@
 using SurfaceModels.Core.IO;
-using SurfaceModels.Core.Model;
+using SurfaceModels.Core.Structures;
 using SurfaceModels.Tui;
 
 namespace SurfaceModels.Tests;
@@ -50,7 +50,10 @@ public sealed class AseViewerTests : IDisposable
         Assert.Equal(["python"], starter.Tried);
         var (program, arguments) = Assert.Single(starter.Started);
         Assert.Equal("python", program);
-        Assert.Equal(["-m", "ase", "gui", file], arguments);
+        Assert.Equal(3, arguments.Count);
+        Assert.Equal("-c", arguments[0]);
+        Assert.Contains("'ase', 'gui'", arguments[1]);
+        Assert.Equal(file, arguments[2]);
     }
 
     [Fact]

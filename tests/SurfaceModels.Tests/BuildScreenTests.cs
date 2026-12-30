@@ -75,7 +75,7 @@ public sealed class BuildScreenTests : IDisposable
         // The names that are written in the normal text colour
         List<string> Bright(bool isBuilt)
         {
-            var panel = BuildPanels.Actions(_model, new BuildSettings(_model), null, isBuilt);
+            var panel = BuildPanels.Actions(_model, new SettingsForm(_model), null, isBuilt);
             var options = Spectre.Console.Rendering.RenderOptions.Create(AnsiConsole.Console, AnsiConsole.Profile.Capabilities);
             var lines = Spectre.Console.Rendering.Segment.SplitLines(((Spectre.Console.Rendering.IRenderable)panel).Render(options, Width));
             return lines

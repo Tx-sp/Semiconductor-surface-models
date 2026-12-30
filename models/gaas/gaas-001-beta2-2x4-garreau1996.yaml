@@ -1,5 +1,4 @@
-# Draft model format, written for GaAs(001) beta2(2x4). Edit freely; the core reads exactly this.
-# One file per model in models/. Everything the old Python script hard-coded lives here instead.
+# GaAs(001) beta2(2x4) surface model; one model per file, read by SurfaceModels.Core.
 
 id: gaas-001-beta2-2x4-garreau1996     # material-surface-reconstruction-firstauthorYEAR[-variant]
 material: GaAs
@@ -67,11 +66,6 @@ defaults:                      # what the TUI shows
   min_layers: 4
   vacuum: 10.0
   formats: [extxyz, cif]
-
-labels:                        # per-atom columns written to extxyz
-  layer: tag                
-  source_label: label        
-  origin: auto                 
 
 validation:                    
   table: Table II

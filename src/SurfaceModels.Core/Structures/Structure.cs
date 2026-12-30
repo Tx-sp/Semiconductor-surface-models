@@ -1,4 +1,4 @@
-namespace SurfaceModels.Core.Model;
+namespace SurfaceModels.Core.Structures;
 
 public class Structure
 {

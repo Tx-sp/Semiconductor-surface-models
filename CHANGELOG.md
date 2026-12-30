@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased · Clean-up
+- Core: the crystal block is checked (structure, surface, number of elements); ideal layers on a surface other than (001) stop with an error
+- Core: namespace `Model` renamed to `Structures`; removed the unused `labels` block of the model format and `CoreInfo`
+- TUI: settings class renamed to `SettingsForm`
+- TUI: Open in ASE hides the movie toolbar of ASE 3.30
+
 ## Unreleased · Actions menu
 - TUI: the build screen has a list of actions (build, preview, check vs paper, save, open in ASE); nothing is built before Build is chosen
 - TUI: preview and check vs paper are own screens, the check marks every value within 0.01 Å
