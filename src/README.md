@@ -1,6 +1,6 @@
 # Surface Models in C#
 
-C# version of the surface model builder: a core library (`SurfaceModels.Core`) and a terminal UI (`SurfaceModels.Tui`). Each model is one yaml file in `models/`. The core reads those files, builds the slab (`StructureBuilder`, fractional reader so far) and reads and writes extxyz. In the TUI build screen `s` saves to `output/<model id>.extxyz`. Run from the repo root:
+C# version of the surface model builder: a core library (`SurfaceModels.Core`) and a terminal UI (`SurfaceModels.Tui`). Each model is one yaml file in `models/`. The core reads those files, builds the slab (`StructureBuilder`, fractional reader so far) and reads and writes extxyz. The TUI build screen has a list of actions: build the slab, see the preview, check it against the paper, save it to `output/` or open it in ASE. Open in ASE needs Python with ASE (`python -m pip install ase`). Run from the repo root:
 
 ```
 dotnet build

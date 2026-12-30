@@ -5,7 +5,7 @@ using SurfaceModels.Tui.Screens;
 
 namespace SurfaceModels.Tui;
 
-// Writes the home and build screen as HTML files, to compare the look without a terminal.
+// Writes the home, build, preview and check screens as HTML files, to compare the look without a terminal.
 public static class Snapshot
 {
     private const int HomeWidth = 124;
@@ -18,7 +18,12 @@ public static class Snapshot
         if (models.Count > 0)
         {
             var screen = new BuildScreen(root, models[0]);
+            screen.Build();
             Save(Path.Combine(folder, "build.html"), BuildWidth, screen.Body(BuildWidth), screen.Footer());
+            if (screen.Preview() is { } preview)
+                Save(Path.Combine(folder, "preview.html"), BuildWidth, preview.Body(BuildWidth), PreviewScreen.Footer());
+            if (screen.Check() is { } check)
+                Save(Path.Combine(folder, "check.html"), BuildWidth, check.Body(), CheckScreen.Footer());
         }
     }
 

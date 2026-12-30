@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased · Actions menu
+- TUI: the build screen has a list of actions (build, preview, check vs paper, save, open in ASE); nothing is built before Build is chosen
+- TUI: preview and check vs paper are own screens, the check marks every value within 0.01 Å
+- Core: optional direction (`x` or `y`) for a bond in the validation block; Ga(11)-Ga(11) of GaAs(001) beta2(2x4) is now 3.709 Å (paper 3.70)
+
 ## Unreleased · Builder
 - Core: StructureBuilder with the fractional reader (symmetry copies, fixes, reference-layer completion, ideal zincblende (001) layers, A0 scaling, vacuum)
 - GaAs(001) beta2(2x4) built in C# matches the Python output (max deviation 6.1e-9 Å, same atom order)

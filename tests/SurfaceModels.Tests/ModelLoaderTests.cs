@@ -92,6 +92,8 @@ public class ModelLoaderTests
     [InlineData("fixes:", "bulk: {ideal_below: true}", "bulk.reference_layer: is needed")]
     [InlineData("fixes:", "bulk: {reference_layer: 3}", "bulk.reference_layer: no row is in layer 3")]
     [InlineData("fixes:", "bulk: {reference_layer: 2, reference_offset: [0]}", "bulk.reference_offset: must have two numbers")]
+    [InlineData("fixes:", "validation: {bonds: [[As1, Ga2, 2.4, x], [As1, Ga2, 2.4, z]]}", "validation.bonds[2]: the 4th item must be x or y, got 'z'")]
+    [InlineData("fixes:", "validation: {bonds: [[As1, Ga2, 2.4, x, y]]}", "validation.bonds[1]: has 5 items, expected 3 or 4")]
     public void Validate_NamesTheProblem(string old, string replacement, string expected)
     {
         var model = ModelLoader.Parse(SmallYaml.Replace(old, replacement));
@@ -106,6 +108,7 @@ public class ModelLoaderTests
     [InlineData("a1: [1, 0]", "a1: [1, b]", "cell.a1[2]: 'b' is not a number")]
     [InlineData("fixes:", "fixs:", "fixs: ")]
     [InlineData("fixes:", "bulk: {reference_layer: four}", "bulk.reference_layer: ")]
+    [InlineData("fixes:", "validation: {bonds: [[As1, Ga2, 2.4, up]]}", "validation.bonds[1]: the 4th item must be x or y")]
     [InlineData("id: test", "id: [", "not valid yaml")]
     public void Load_NamesFileAndField(string old, string replacement, string expected)
     {

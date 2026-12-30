@@ -84,7 +84,8 @@ public class Defaults
     public List<string> Formats { get; set => field = value ?? []; } = [];
 }
 
-// Published distances as [label, label, value in Å]; kept as text until the validation add-on uses them.
+// Published distances as [label, label, value in Å], kept as text. A bond may have a 4th item, x or y:
+// only pairs along that direction count.
 public class ValidationBlock
 {
     // Table of the paper with the distances, e.g. "Table II"

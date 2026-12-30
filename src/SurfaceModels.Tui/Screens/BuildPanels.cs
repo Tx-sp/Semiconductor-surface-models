@@ -6,9 +6,13 @@ using SurfaceModels.Core.Models;
 
 namespace SurfaceModels.Tui.Screens;
 
-// The text parts of the build screen.
+// The text parts of the build screen and the screens opened from it.
 public static class BuildPanels
 {
+    // Path to the build screen of a model, or to a screen opened from it.
+    public static Rule Breadcrumb(ModelDefinition model, params string[] last) => Theme.Breadcrumb(
+        ["SURFACE MODELS", model.Material, model.SurfaceName, ModelNames.Reconstruction(model), ModelNames.Reference(model), .. last]);
+
     public static Panel Model(ModelDefinition model)
     {
         var (a1, a2) = (Length(model.Cell.A1), Length(model.Cell.A2));
@@ -24,7 +28,8 @@ public static class BuildPanels
         return Theme.Panel(grid, "MODEL", 2, 1);
     }
 
-    public static Panel Settings(ModelDefinition model, BuildSettings settings, int selected)
+    // selected: row number; null = the selection is in another panel.
+    public static Panel Settings(ModelDefinition model, BuildSettings settings, int? selected)
     {
         (string Label, string Value, string Hint)[] rows =
         [
@@ -43,8 +48,41 @@ public static class BuildPanels
                 i == selected ? $"[bold {Theme.Highlight}] {value} [/]" : $"[bold {Theme.Ice}]{value}[/]",
                 Dim(rows[i].Hint));
         }
-        return Theme.Panel(table, "SETTINGS", 1, 0, active: true);
+        return Theme.Panel(table, "SETTINGS", 1, 0, active: selected is not null);
     }
+
+    // selected: null = the selection is in another panel. Without a build only Build and Back are available.
+    public static Panel Actions(ModelDefinition model, BuildSettings settings, BuildAction? selected, bool isBuilt)
+    {
+        var table = string.IsNullOrWhiteSpace(model.Validation.Table) ? "the paper" : model.Validation.Table;
+        (BuildAction Action, string Name, string Description)[] rows =
+        [
+            (BuildAction.Build, "Build", "build the slab with these settings"),
+            (BuildAction.Preview, "See preview", "top and side view, layers"),
+            (BuildAction.Check, "Check vs paper",
+                PaperCheck.HasValues(model.Validation) ? $"bond lengths against {table}" : "no reference values"),
+            (BuildAction.Save, "Save", $"write {string.Join(", ", settings.Formats)} to {BuildOutput.Folder}/"),
+            (BuildAction.OpenInAse, "Open in ASE", "open the built slab in the ASE viewer"),
+            (BuildAction.Back, "Back", "pick another model"),
+        ];
+
+        var grid = LabelGrid();
+        foreach (var (action, name, description) in rows)
+        {
+            var isAvailable = isBuilt || action is BuildAction.Build or BuildAction.Back;
+            grid.AddRow(
+                new Markup(action == selected ? $"[{Theme.Highlight}] ❯ {name} [/]" : isAvailable ? White($"   {name} ") : Dim($"   {name} ")),
+                new Markup(Dim(description)));
+        }
+        return Theme.Panel(grid, "ACTIONS", 1, 0, active: selected is not null);
+    }
+
+    // One line per written file and per format without a writer.
+    public static Panel Saved(BuildOutput.Result result) => Theme.Panel(new Rows(
+        [
+            .. result.Files.Select(file => new Markup($"{White(file.FullPath)} {Dim("·")} {Ice(Format($"{file.Bytes / 1000.0:0.0} kB"))}")),
+            .. result.NotYet.Select(format => new Markup($"{White(format)} {Dim("· not written yet")}")),
+        ]), "SAVED", 2, 0);
 
     public static Grid Summary(ModelDefinition model, Structure structure, double vacuum)
     {
@@ -76,34 +114,23 @@ public static class BuildPanels
         return table;
     }
 
-    // Published distances next to the same distances in the built structure, found by the atom labels
-    // (a label also stands for its symmetry copies). Without a structure the model column stays empty.
-    public static Panel Check(ValidationBlock validation, Structure? structure)
+    // Published distances next to the same distances in the built structure.
+    public static Panel Check(ValidationBlock validation, Structure structure)
     {
         var table = Theme.SimpleTable()
             .AddColumn(Dim("bond (Å)")).AddColumn(new TableColumn(Dim("model")).RightAligned())
             .AddColumn(new TableColumn(Dim("paper")).RightAligned()).AddColumn(new TableColumn(Dim("Δ")).RightAligned()).AddColumn("");
-        foreach (var bond in validation.Bonds.Where(entry => entry is { Count: 3 }))
+        foreach (var check in PaperCheck.All(validation, structure))
         {
-            var model = structure is null ? null : LabelGeometry.Bond(structure, bond[0], bond[1]);
-            AddCheckRow(table, $"{bond[0]}-{bond[1]}", model, bond[2]);
-        }
-        foreach (var height in validation.Heights.Where(entry => entry is { Count: 3 }))
-        {
-            var model = structure is null ? null : LabelGeometry.Height(structure, height[0], height[1]);
-            AddCheckRow(table, $"height {height[0]}-{height[1]}", model, height[2]);
+            table.AddRow(White(check.Name),
+                Ice(check.Model is { } model ? Format($"{model:F3}") : "–"),
+                Dim(check.Paper),
+                White(check.Difference is { } difference ? Format($"{difference:+0.000;-0.000;0.000}") : ""),
+                check.IsWithin ? $"[{Theme.Neon}]✓[/]" : $"[{Theme.Error}]![/]");
         }
 
         var title = string.IsNullOrWhiteSpace(validation.Table) ? "CHECK vs PAPER" : $"CHECK vs PAPER · {validation.Table}";
         return Theme.Panel(table.Rows.Count > 0 ? table : new Markup(Dim("no reference values")), title, 2, 0);
-    }
-
-    private static void AddCheckRow(Table table, string name, double? model, string paper)
-    {
-        var delta = model is { } value && double.TryParse(paper, NumberStyles.Float, CultureInfo.InvariantCulture, out var published)
-            ? Format($"{value - published:+0.000;-0.000;0.000}")
-            : "";
-        table.AddRow(White(name), Ice(model is { } m ? Format($"{m:F3}") : "–"), Dim(paper), White(delta), "");
     }
 
     // True when a layer has atoms from the table or its symmetry copies.
@@ -131,7 +158,8 @@ public static class BuildPanels
             : $"bare, layers {last - 1}-{last} ideal bulk (fix for relaxation)";
     }
 
-    private static string Formula(ModelDefinition model, Structure structure) => string.Join(" ",
+    // e.g. "Ga22 As28", in the element order of the model.
+    public static string Formula(ModelDefinition model, Structure structure) => string.Join(" ",
         structure.Atoms.CountBy(atom => atom.Element)
             .OrderBy(pair => model.Crystal.Elements.IndexOf(pair.Key) is >= 0 and var index ? index : int.MaxValue)
             .Select(pair => $"{pair.Key}{pair.Value}"));

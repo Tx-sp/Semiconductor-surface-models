@@ -83,6 +83,6 @@ validation:
     - [As(1), Ga(2), 2.36]
     - [As(1), Ga(3), 2.51]
     - [Ga(11), As(10), 2.37]
-    - [Ga(11), Ga(11), 3.70]
+    - [Ga(11), Ga(11), 3.70, x]   # x: the pair along x; the pair along y is shorter
   heights:
     - [As(1), Ga(2), 1.77]

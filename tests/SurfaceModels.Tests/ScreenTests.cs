@@ -16,7 +16,16 @@ public class ScreenTests
 
     private static ModelDefinition GaAs => Models.Single(model => model.Id == "gaas-001-beta2-2x4-garreau1996");
 
-    private static string Render(IRenderable content, int width)
+    private static BuildScreen Built(ModelDefinition model)
+    {
+        var screen = new BuildScreen(Root, model);
+        screen.Build();
+        return screen;
+    }
+
+    private static PreviewScreen Preview => Built(GaAs).Preview()!;
+
+    internal static string Render(IRenderable content, int width)
     {
         var writer = new StringWriter();
         var console = AnsiConsole.Create(new AnsiConsoleSettings
@@ -51,34 +60,41 @@ public class ScreenTests
     [InlineData(133)]
     [InlineData(100)]
     [InlineData(50)]
-    public void Build_ShowsThePreviewAndTheTables(int width)
+    public void Screens_ShowThePreviewAndTheTables(int width)
     {
-        var text = Render(new BuildScreen(Root, GaAs).Body(width), width);
+        var screen = Built(GaAs);
+        var build = Render(screen.Body(width), width);
+        var preview = Render(screen.Preview()!.Body(width), width);
+        var check = Render(screen.Check()!.Body(), width);
 
-        Assert.Contains("Ga(11) y 0.738 → 0.762", text);
-        Assert.Contains("slice y 1.5-5.5 Å", text);
-        Assert.Contains("Ga22 As28", text);
-        Assert.Contains("CHECK vs PAPER · Table II", text);
+        Assert.Contains("Ga(11) y 0.738 → 0.762", build);
+        Assert.Contains("❯ Build", build);
+        Assert.DoesNotContain("PREVIEW", build);
+        Assert.DoesNotContain("CHECK vs PAPER", build);
+        Assert.Contains("slice y 1.5-5.5 Å", preview);
+        Assert.Contains("Ga22 As28", preview);
+        Assert.Contains("CHECK vs PAPER · Table II", check);
     }
 
     [Theory]
     [InlineData(134)]
     [InlineData(133)]
     [InlineData(70)]
-    public void Build_AtomsAreNotCutInNarrowerWindows(int width)
+    public void Preview_AtomsAreNotCutInNarrowerWindows(int width)
     {
+        Assert.NotEqual(0, Pixels(150));
         Assert.Equal(Pixels(150), Pixels(width));
 
-        static int Pixels(int width) => Render(new BuildScreen(Root, GaAs).Body(width), width).Count(c => c == '▀');
+        static int Pixels(int width) => Render(Preview.Body(width), width).Count(c => c == '▀');
     }
 
     [Fact]
-    public void Build_ViewsAreSideBySideOnlyWhenBothFit()
+    public void Preview_ViewsAreSideBySideOnlyWhenBothFit()
     {
         Assert.Contains(Lines(134), line => line.Contains("top view ·") && line.Contains("side view ·"));
         Assert.DoesNotContain(Lines(133), line => line.Contains("top view ·") && line.Contains("side view ·"));
 
-        static string[] Lines(int width) => Render(new BuildScreen(Root, GaAs).Body(width), width).Split('\n');
+        static string[] Lines(int width) => Render(Preview.Body(width), width).Split('\n');
     }
 
     [Fact]
@@ -97,21 +113,51 @@ public class ScreenTests
     {
         var model = GaAs;
         model.Coordinates.Reader = "cartesian";
-        var screen = new BuildScreen(Root, model);
+        var screen = Built(model);
 
-        Assert.Contains("no preview yet", Render(screen.Body(150), 150));
-        Assert.Contains("not built: coordinates.reader 'cartesian'", Render(screen.Footer(), 150));
+        Assert.Null(screen.Preview());
+        Assert.Null(screen.Check());
+        Assert.Contains("! not built: coordinates.reader 'cartesian'", Render(screen.Footer(), 150));
     }
 
     [Fact]
     public void Check_ModelColumnComesFromTheBuiltStructure()
     {
-        var text = Render(new BuildScreen(Root, GaAs).Body(150), 150);
+        var text = Render(Built(GaAs).Check()!.Body(), 150);
 
-        Assert.Matches(@"As\(1\)-As\(1\)\s+2\.510\s+2\.51\s+0\.000", text);
+        Assert.Matches(@"As\(1\)-As\(1\)\s+2\.510\s+2\.51\s+0\.000\s+✓", text);
         Assert.Matches(@"Ga\(11\)-As\(10\)\s+2\.373\s+2\.37\s+\+0\.003", text);
         Assert.Matches(@"height As\(1\)-Ga\(2\)\s+1\.775\s+1\.77", text);
-        Assert.Contains("table + ideal", text); // layer 4: Ga(11) and ideal Ga
+        Assert.Matches(@"Ga\(11\)-Ga\(11\)\s+3\.709\s+3\.70\s+\+0\.009\s+✓", text);
+    }
+
+    [Fact]
+    public void Check_MarksValuesThatAreTooFarOff()
+    {
+        var model = GaAs;
+        model.Validation.Bonds[0][2] = "2.53"; // the model has 2.510
+        var screen = Built(model);
+
+        Assert.Matches(@"As\(1\)-As\(1\)\s+2\.510\s+2\.53\s+-0\.020\s+!", Render(screen.Check()!.Body(), 150));
+        Assert.Contains("8/9 checks within 0.01 Å", Render(screen.Footer(), 150));
+    }
+
+    [Fact]
+    public void Preview_LayersNameTheirSource()
+    {
+        Assert.Contains("table + ideal", Render(Preview.Body(150), 150)); // layer 4: Ga(11) and ideal Ga
+    }
+
+    [Fact]
+    public void Preview_BracketsStepTheSliceAndWrap()
+    {
+        var preview = Preview;
+
+        Assert.Null(preview.HandleKey(new ConsoleKeyInfo(']', ConsoleKey.Oem6, false, false, false)));
+        Assert.Contains("slice y 5.5-9.5 Å", Render(preview.Body(150), 150));
+        preview.HandleKey(new ConsoleKeyInfo('[', ConsoleKey.Oem4, false, false, false));
+        preview.HandleKey(new ConsoleKeyInfo('[', ConsoleKey.Oem4, false, false, false));
+        Assert.Contains("slice y 13.5-17.5 Å", Render(preview.Body(150), 150));
     }
 
     [Fact]

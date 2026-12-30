@@ -48,6 +48,20 @@ public class ModelDefinition
                 throw new ModelException($"fixes[{i + 1}].used: must be a number");
         }
         ValidateBulk(rows);
+        ValidateBonds();
+    }
+
+    private void ValidateBonds()
+    {
+        for (var i = 0; i < Validation.Bonds.Count; i++)
+        {
+            if (Validation.Bonds[i] is not { Count: > 3 } bond)
+                continue;
+            if (bond.Count > 4)
+                throw new ModelException($"validation.bonds[{i + 1}]: has {bond.Count} items, expected 3 or 4");
+            if (bond[3] is not ("x" or "y"))
+                throw new ModelException($"validation.bonds[{i + 1}]: the 4th item must be x or y, got '{bond[3]}'");
+        }
     }
 
     private void ValidateBulk(IReadOnlyList<TableRow> rows)

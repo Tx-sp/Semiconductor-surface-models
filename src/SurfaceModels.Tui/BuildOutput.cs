@@ -7,7 +7,7 @@ using SurfaceModels.Core.Models;
 
 namespace SurfaceModels.Tui;
 
-// Builds a model and writes it to output/<model id>.<format> at the repo root.
+// Writes a built model, or builds and writes it, to output/<model id>.<format> at the repo root.
 public static class BuildOutput
 {
     public const string Folder = "output";
@@ -18,9 +18,14 @@ public static class BuildOutput
         ["extxyz"] = ExtxyzWriter.Write,
     };
 
-    // Saved: paths relative to the repo root, with forward slashes. NotYet: chosen formats without a writer.
-    public sealed record Result(Structure Structure, IReadOnlyList<string> Saved, IReadOnlyList<string> NotYet, double Seconds)
+    // One written file; RelativePath is relative to the repo root, with forward slashes.
+    public sealed record SavedFile(string RelativePath, string FullPath, long Bytes);
+
+    // NotYet: chosen formats without a writer.
+    public sealed record Result(Structure Structure, IReadOnlyList<SavedFile> Files, IReadOnlyList<string> NotYet, double Seconds)
     {
+        public IReadOnlyList<string> Saved => Files.Select(file => file.RelativePath).ToList();
+
         // e.g. "saved output/x.extxyz · 50 atoms · 0.02 s · cif not yet"
         public string Summary
         {
@@ -43,23 +48,31 @@ public static class BuildOutput
     {
         var clock = Stopwatch.StartNew();
         var structure = StructureBuilder.Build(model, settings);
+        return Save(root, model, structure, formats) with { Seconds = clock.Elapsed.TotalSeconds };
+    }
+
+    // Writes an already built structure. Throws IOException or UnauthorizedAccessException when a file cannot be written.
+    public static Result Save(string root, ModelDefinition model, Structure structure, IEnumerable<string> formats)
+    {
+        var clock = Stopwatch.StartNew();
         var folder = Path.Combine(root, Folder);
         Directory.CreateDirectory(folder);
 
-        var saved = new List<string>();
+        var files = new List<SavedFile>();
         var notYet = new List<string>();
         foreach (var format in formats.Distinct())
         {
             if (Writers.TryGetValue(format, out var write))
             {
-                write(Path.Combine(folder, $"{model.Id}.{format}"), structure);
-                saved.Add($"{Folder}/{model.Id}.{format}");
+                var path = Path.Combine(folder, $"{model.Id}.{format}");
+                write(path, structure);
+                files.Add(new SavedFile($"{Folder}/{model.Id}.{format}", path, new FileInfo(path).Length));
             }
             else
             {
                 notYet.Add(format);
             }
         }
-        return new Result(structure, saved, notYet, clock.Elapsed.TotalSeconds);
+        return new Result(structure, files, notYet, clock.Elapsed.TotalSeconds);
     }
 }

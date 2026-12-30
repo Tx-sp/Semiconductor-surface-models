@@ -18,13 +18,16 @@ public sealed class Viewport
     // body: Everything above the footer.
     // footer: Lines that are always shown, such as the key hints.
     // keepVisible: Body line to scroll to, e.g. the selected list entry.
-    public void Draw(IRenderable body, IRenderable footer, int? keepVisible = null)
+    // showEnd: Scroll down to the last line first, as far as keepVisible allows.
+    public void Draw(IRenderable body, IRenderable footer, int? keepVisible = null, bool showEnd = false)
     {
-        var bodyLines = ToLines(body);
-        var footerLines = ToLines(footer);
+        var bodyLines = ToLines(body, Width);
+        var footerLines = ToLines(footer, Width);
         // One line stays free for the cursor, one for the scroll hint
         _page = Math.Max(1, AnsiConsole.Profile.Height - footerLines.Count - 2);
         _lastOffset = Math.Max(0, bodyLines.Count - _page);
+        if (showEnd)
+            _offset = _lastOffset;
         if (keepVisible is { } line)
             _offset = Math.Clamp(_offset, line - _page + 1, line);
         _offset = Math.Clamp(_offset, 0, _lastOffset);
@@ -53,10 +56,17 @@ public sealed class Viewport
         }
     }
 
-    private static List<SegmentLine> ToLines(IRenderable content)
+    // Number of the first line with this background colour, e.g. the selected row; null if there is none.
+    public static int? LineWith(IRenderable content, int width, Color background)
+    {
+        var line = ToLines(content, width).FindIndex(line => line.Any(segment => segment.Style.Background == background));
+        return line < 0 ? null : line;
+    }
+
+    private static List<SegmentLine> ToLines(IRenderable content, int width)
     {
         var options = RenderOptions.Create(AnsiConsole.Console, AnsiConsole.Profile.Capabilities);
-        return Segment.SplitLines(content.Render(options, Width));
+        return Segment.SplitLines(content.Render(options, width));
     }
 
     private sealed class LineBlock(IEnumerable<SegmentLine> lines) : Renderable

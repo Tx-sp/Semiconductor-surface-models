@@ -165,6 +165,36 @@ public class StructureBuilderTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void Bonds_AlongADirectionSkipTheOtherPairs()
+    {
+        var structure = Build();
+
+        Assert.Equal(3.709, Math.Round(LabelGeometry.Bond(structure, "Ga(11)", "Ga(11)", "x")!.Value, 3));
+        Assert.Equal(3.613, Math.Round(LabelGeometry.Bond(structure, "Ga(11)", "Ga(11)", "y")!.Value, 3));
+        Assert.Equal(3.613, Math.Round(LabelGeometry.Bond(structure, "Ga(11)", "Ga(11)")!.Value, 3));
+    }
+
+    [Fact]
+    public void PaperChecks_AllGaAsValuesAreWithinTolerance()
+    {
+        var checks = PaperCheck.All(LoadGaAs().Validation, Build());
+
+        Assert.Equal(9, checks.Count);
+        Assert.All(checks, check => Assert.True(check.IsWithin, $"{check.Name}: {check.Difference}"));
+    }
+
+    [Theory]
+    [InlineData(2.510, true)]
+    [InlineData(2.5104, true)] // 0.010 after rounding to 3 decimals
+    [InlineData(2.4896, true)]
+    [InlineData(2.511, false)]
+    [InlineData(null, false)]
+    public void PaperCheck_ComparesRoundedToThreeDecimals(double? model, bool expected)
+    {
+        Assert.Equal(expected, new PaperCheck("bond", model, "2.50").IsWithin);
+    }
+
+    [Fact]
     public void Fixes_ReplaceTheTableValue()
     {
         var model = LoadGaAs();

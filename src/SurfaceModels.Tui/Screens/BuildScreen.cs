@@ -4,158 +4,261 @@ using Spectre.Console.Rendering;
 using SurfaceModels.Core.Building;
 using SurfaceModels.Core.Model;
 using SurfaceModels.Core.Models;
-using SurfaceModels.Tui.Views;
 
 namespace SurfaceModels.Tui.Screens;
 
-// Shows one model with its settings and the structure built from them; s saves it.
+// Shows one model with its settings and a list of actions. Only the Build action builds;
+// the actions that need a structure are dimmed until then.
 public sealed class BuildScreen
 {
-    private const int SettingCount = 4; // A0, Layers, Vacuum, Formats
+    private const int SettingCount = 4; // A0, Layers, Vacuum, Formats; the actions follow in the same list
     public const int SettingsWidth = 58; // fits all three formats and the source A0 without wrapping
     private const int TopRowWidth = 122; // narrower windows get the two panels below each other
+    private static readonly int RowCount = SettingCount + Enum.GetValues<BuildAction>().Length;
 
     private readonly string _root;
     private readonly ModelDefinition _model;
     private readonly BuildSettings _settings;
-    private Structure? _structure;
+    private readonly AseViewer _aseViewer;
     private readonly Viewport _viewport = new();
-    private int _selected;
-    private int _slice;
-    private string _mark = "✓";
-    private string _status = "ready";
+    private Action _redraw = () => { }; // set by Run; without a console there is nothing to draw
+    private int _selected = SettingCount + (int)BuildAction.Build;
 
-    public BuildScreen(string root, ModelDefinition model)
+    private Structure? _structure; // null = not built with the current settings
+    private bool _buildTried;
+    private BuildOutput.Result? _saved;
+    private bool _showSaved; // scroll to the SAVED panel at the next draw
+    private (string Mark, string Text) _buildStatus = ("", "not built yet");
+    private (string Mark, string Text) _status;
+
+    public BuildScreen(string root, ModelDefinition model, AseViewer? aseViewer = null)
     {
         _root = root;
         _model = model;
         _settings = new BuildSettings(model);
-        Rebuild();
+        _aseViewer = aseViewer ?? AseViewer.Shared;
+        _status = _buildStatus;
     }
 
     public ScreenResult Run()
     {
+        _redraw = Draw;
         while (true)
         {
-            _viewport.Draw(Body(Viewport.Width), Footer());
+            Draw();
             var key = Console.ReadKey(true);
-            if (_viewport.Scroll(key.Key))
-                continue;
-            switch (key)
-            {
-                case { KeyChar: '[' }:
-                    StepSlice(-1);
-                    break;
-                case { KeyChar: ']' }:
-                    StepSlice(1);
-                    break;
-                case { Key: ConsoleKey.UpArrow }:
-                    _selected = (_selected + SettingCount - 1) % SettingCount;
-                    break;
-                case { Key: ConsoleKey.DownArrow }:
-                    _selected = (_selected + 1) % SettingCount;
-                    break;
-                case { Key: ConsoleKey.Enter }:
-                    Edit();
-                    break;
-                case { Key: ConsoleKey.S }:
-                    Save();
-                    break;
-                case { Key: ConsoleKey.B or ConsoleKey.Escape }:
-                    return ScreenResult.Back;
-                case { Key: ConsoleKey.Q }:
-                    return ScreenResult.Quit;
-            }
+            if (!_viewport.Scroll(key.Key) && HandleKey(key) is { } result)
+                return result;
+        }
+    }
+
+    // Null = stay on this screen.
+    public ScreenResult? HandleKey(ConsoleKeyInfo key)
+    {
+        switch (key.Key)
+        {
+            case ConsoleKey.UpArrow:
+                _selected = (_selected + RowCount - 1) % RowCount;
+                return null;
+            case ConsoleKey.DownArrow:
+                _selected = (_selected + 1) % RowCount;
+                return null;
+            case ConsoleKey.Enter when _selected < SettingCount:
+                Edit();
+                return null;
+            case ConsoleKey.Enter:
+                return RunAction((BuildAction)(_selected - SettingCount));
+            case ConsoleKey.B or ConsoleKey.Escape:
+                return ScreenResult.Back;
+            case ConsoleKey.Q:
+                return ScreenResult.Quit;
+            default:
+                return null;
         }
     }
 
     public IRenderable Body(int width)
     {
         var modelPanel = BuildPanels.Model(_model);
-        var settingsPanel = BuildPanels.Settings(_model, _settings, _selected);
+        var settingsPanel = BuildPanels.Settings(_model, _settings, _selected < SettingCount ? _selected : null);
         IRenderable top = width < TopRowWidth
             ? new Rows(modelPanel, settingsPanel)
             : new Grid().AddColumn().AddColumn(new GridColumn().Width(SettingsWidth)).AddRow(modelPanel, settingsPanel);
-        return new Rows(
-            Theme.Breadcrumb("SURFACE MODELS", _model.Material, _model.SurfaceName,
-                ModelNames.Reconstruction(_model), ModelNames.Reference(_model)),
+        var parts = new List<IRenderable>
+        {
+            BuildPanels.Breadcrumb(_model),
             Text.Empty,
             top,
-            PreviewPanel.Render(_model, _structure, _slice, _settings.Vacuum, width),
-            BuildPanels.Check(_model.Validation, _structure));
+            BuildPanels.Actions(_model, _settings,
+                _selected < SettingCount ? null : (BuildAction)(_selected - SettingCount), _structure is not null),
+        };
+        if (_saved is not null)
+            parts.Add(BuildPanels.Saved(_saved));
+        return new Rows(parts);
     }
 
-    public IRenderable Footer() => new Rows(
-        new Markup($" [bold {Theme.Neon}]{_mark}[/] [{Theme.White}]{Markup.Escape(_status)}[/]"),
-        Theme.KeyHints(("↑↓", "setting"), ("⏎", "edit"), ("s", "save"), ("[ ]", "slice"), ("b", "back"), ("q", "quit")));
-
-    private void SetStatus(string mark, string text) => (_mark, _status) = (mark, text);
-
-    // Builds with the current settings; on failure the preview is empty and the status says why.
-    private bool Rebuild()
+    public IRenderable Footer()
     {
+        var mark = _status.Mark == "" ? "" : $"[bold {Theme.Neon}]{_status.Mark}[/] ";
+        return new Rows(
+            new Markup($" {mark}[{Theme.White}]{Markup.Escape(_status.Text)}[/]"),
+            Theme.KeyHints(("↑↓", "move"), ("⏎", "select"), ("b", "back"), ("q", "quit")));
+    }
+
+    // Builds with the current settings; on failure the status says why.
+    public void Build()
+    {
+        _buildTried = true;
+        _saved = null;
         try
         {
             _structure = StructureBuilder.Build(_model, _settings.ForBuilder());
-            _slice = Math.Min(_slice, AtomRaster.SliceCount(_structure) - 1);
-            return true;
+            _buildStatus = ("✓", BuiltText(_structure));
         }
         catch (Exception e) when (e is ModelException or ArgumentException or NotImplementedException)
         {
             _structure = null;
-            SetStatus("!", $"not built: {e.Message}");
-            return false;
+            _buildStatus = ("!", $"not built: {e.Message}");
+        }
+        _status = _buildStatus;
+    }
+
+    // Changes the settings. A new A0, layers or vacuum makes the build outdated; new formats do not.
+    public void Change(Action<BuildSettings> change)
+    {
+        var (before, formats) = (_settings.ForBuilder(), _settings.Formats.ToList());
+        change(_settings);
+        var outdated = _settings.ForBuilder() != before;
+        if (!outdated && _settings.Formats.SequenceEqual(formats))
+            return;
+
+        _saved = null;
+        if (outdated && _buildTried)
+        {
+            _structure = null;
+            _buildStatus = ("", "settings changed · build again");
+        }
+        _status = _buildStatus;
+    }
+
+    // The screens for the built structure; null when there is none.
+    public PreviewScreen? Preview() => _structure is null ? null : new PreviewScreen(_model, _structure, _settings.Vacuum);
+
+    public CheckScreen? Check() => _structure is null ? null : new CheckScreen(_model, _structure);
+
+    private void Draw()
+    {
+        var body = Body(Viewport.Width);
+        var selectedLine = Viewport.LineWith(body, Viewport.Width, Style.Parse(Theme.Highlight).Background);
+        _viewport.Draw(body, Footer(), selectedLine, _showSaved);
+        _showSaved = false;
+    }
+
+    private ScreenResult? RunAction(BuildAction action)
+    {
+        switch (action)
+        {
+            case BuildAction.Build:
+                Build();
+                return null;
+            case BuildAction.Back:
+                return ScreenResult.Back;
+        }
+
+        if (_structure is null)
+        {
+            _status = ("", "build first");
+            return null;
+        }
+        switch (action)
+        {
+            case BuildAction.Preview:
+                return Preview()!.Run() == ScreenResult.Quit ? ScreenResult.Quit : null;
+            case BuildAction.Check:
+                return Check()!.Run() == ScreenResult.Quit ? ScreenResult.Quit : null;
+            case BuildAction.Save:
+                Save(_structure);
+                return null;
+            case BuildAction.OpenInAse:
+                OpenInAse(_structure);
+                return null;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(action), action, null);
         }
     }
 
-    // Builds again and writes the chosen formats to output/ at the repo root.
-    private void Save()
+    private string BuiltText(Structure structure)
     {
+        var text = $"built · {structure.Atoms.Count} atoms · {BuildPanels.Formula(_model, structure)}";
+        var checks = PaperCheck.All(_model.Validation, structure);
+        return checks.Count == 0
+            ? text
+            : string.Create(CultureInfo.InvariantCulture,
+                $"{text} · {checks.Count(check => check.IsWithin)}/{checks.Count} checks within {PaperCheck.Tolerance} Å");
+    }
+
+    // Writes the built structure in the chosen formats to output/ at the repo root.
+    private void Save(Structure structure)
+    {
+        _saved = null;
         try
         {
-            var result = BuildOutput.BuildAndSave(_root, _model, _settings.ForBuilder(), _settings.Formats);
-            _structure = result.Structure;
-            SetStatus(result.Saved.Count > 0 ? "✓" : "!", result.Summary);
+            var result = BuildOutput.Save(_root, _model, structure, _settings.Formats);
+            if (result.Files.Count == 0)
+            {
+                _status = ("!", $"nothing saved · {string.Join(", ", result.NotYet)} not written yet");
+                return;
+            }
+            (_saved, _showSaved) = (result, true);
+            _status = ("✓", $"saved {result.Files.Count} {(result.Files.Count == 1 ? "file" : "files")}");
         }
-        catch (Exception e) when (e is ModelException or ArgumentException or NotImplementedException
-            or IOException or UnauthorizedAccessException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            SetStatus("!", $"not saved: {e.Message}");
+            _status = ("!", $"not saved: {e.Message}");
         }
     }
 
-    private void StepSlice(int step)
+    private void OpenInAse(Structure structure)
     {
-        if (_structure is null)
-            return;
-        var count = AtomRaster.SliceCount(_structure);
-        _slice = (_slice + step + count) % count;
+        _status = ("", "starting ASE…"); // the first start looks for Python, which can take a few seconds
+        _redraw();
+        try
+        {
+            _status = _aseViewer.Open(_model.Id, structure)
+                ? ("✓", "opened in ASE")
+                : ("!", "ASE viewer not found · install with: python -m pip install ase");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            _status = ("!", $"not opened: {e.Message}");
+        }
     }
 
     // Asks for a new value of the selected setting, below the screen.
     private void Edit()
     {
         AnsiConsole.Cursor.Show();
-        switch (_selected)
+        Change(settings =>
         {
-            case 0:
-                _settings.A0 = Ask("A0 in Å", _settings.A0, value => double.IsFinite(value) && value > 0, "must be larger than 0");
-                break;
-            case 1:
-                _settings.Layers = Ask("Layers", _settings.Layers, value => value >= _settings.MinLayers,
-                    $"must be at least {_settings.MinLayers}");
-                break;
-            case 2:
-                _settings.Vacuum = Ask("Vacuum on each side in Å", _settings.Vacuum, value => double.IsFinite(value) && value >= 0,
-                    "must be 0 or more");
-                break;
-            case 3:
-                _settings.Formats = AskFormats();
-                break;
-        }
+            switch (_selected)
+            {
+                case 0:
+                    settings.A0 = Ask("A0 in Å", settings.A0, value => double.IsFinite(value) && value > 0, "must be larger than 0");
+                    break;
+                case 1:
+                    settings.Layers = Ask("Layers", settings.Layers, value => value >= settings.MinLayers,
+                        $"must be at least {settings.MinLayers}");
+                    break;
+                case 2:
+                    settings.Vacuum = Ask("Vacuum on each side in Å", settings.Vacuum, value => double.IsFinite(value) && value >= 0,
+                        "must be 0 or more");
+                    break;
+                case 3:
+                    settings.Formats = AskFormats(settings.Formats);
+                    break;
+            }
+        });
         AnsiConsole.Cursor.Hide();
-        if (Rebuild())
-            SetStatus("✓", $"rebuilt · {_structure!.Atoms.Count} atoms");
     }
 
     private static T Ask<T>(string label, T current, Func<T, bool> isValid, string error) => AnsiConsole.Prompt(
@@ -168,7 +271,7 @@ public sealed class BuildScreen
         .DefaultValue(current)
         .Validate(value => isValid(value) ? ValidationResult.Success() : ValidationResult.Error($"[{Theme.Error}]{error}[/]")));
 
-    private List<string> AskFormats()
+    private static List<string> AskFormats(List<string> current)
     {
         var prompt = new MultiSelectionPrompt<string>()
             .Title($"[{Theme.Neon}]Formats[/]")
@@ -176,7 +279,7 @@ public sealed class BuildScreen
             .HighlightStyle(new Style(Color.FromHex(Theme.Neon)))
             .Required()
             .AddChoices(BuildSettings.AllFormats);
-        foreach (var format in _settings.Formats.Intersect(BuildSettings.AllFormats))
+        foreach (var format in current.Intersect(BuildSettings.AllFormats))
             prompt.Select(format);
         return AnsiConsole.Prompt(prompt);
     }

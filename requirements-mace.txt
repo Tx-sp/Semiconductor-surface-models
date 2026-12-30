@@ -1,2 +1,5 @@
-# Install PyTorch with CUDA for your GPU from pytorch.org first (used: PyTorch 2.15.0, CUDA 13.2).
+# PyTorch with CUDA 13.2 (NVIDIA GPU). For another CUDA version change cu132 in both lines, see pytorch.org.
+# PyTorch 2.16 does not work with MACE 0.3.17 (e3nn needs torch.jit.script).
+--extra-index-url https://download.pytorch.org/whl/cu132
+torch==2.15.0+cu132
 mace-torch==0.3.17
