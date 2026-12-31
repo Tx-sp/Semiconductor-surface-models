@@ -90,6 +90,10 @@ public class ValidationBlock
 {
     // Table of the paper with the distances, e.g. "Table II"
     public string? Table { get; set; }
+
+    // Largest difference in Å that still counts as agreement
+    public double Tolerance { get; set; } = 0.01;
+
     public List<List<string>> Bonds { get; set => field = value ?? []; } = [];
     public List<List<string>> Heights { get; set => field = value ?? []; } = [];
 }

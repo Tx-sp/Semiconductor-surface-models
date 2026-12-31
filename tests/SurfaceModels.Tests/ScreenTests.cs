@@ -143,6 +143,17 @@ public class ScreenTests
     }
 
     [Fact]
+    public void Check_UsesTheToleranceOfTheModel()
+    {
+        var screen = Built(Models.Single(model => model.Id == "inas-001-beta2-2x4-gothelid1999"));
+        var text = Render(screen.Check()!.Body(), 150);
+
+        Assert.Matches(@"In\(11\)-As\(10\)\s+2\.978\s+2\.61\s+\+0\.368\s+!", text);
+        Assert.Equal(10, text.Count(c => c == '✓'));
+        Assert.Contains("10/11 checks within 0.05 Å", Render(screen.Footer(), 150));
+    }
+
+    [Fact]
     public void Preview_LayersNameTheirSource()
     {
         Assert.Contains("table + ideal", Render(Preview.Body(150), 150)); // layer 4: Ga(11) and ideal Ga

@@ -99,11 +99,38 @@ public class ModelLoaderTests
     [InlineData("fixes:", "bulk: {reference_layer: 2, reference_offset: [0]}", "bulk.reference_offset: must have two numbers")]
     [InlineData("fixes:", "validation: {bonds: [[As1, Ga2, 2.4, x], [As1, Ga2, 2.4, z]]}", "validation.bonds[2]: the 4th item must be x or y, got 'z'")]
     [InlineData("fixes:", "validation: {bonds: [[As1, Ga2, 2.4, x, y]]}", "validation.bonds[1]: has 5 items, expected 3 or 4")]
+    [InlineData("fixes:", "validation: {bonds: [[As1, Ga2]]}", "validation.bonds[1]: has 2 items, expected 3 or 4")]
+    [InlineData("fixes:", "validation: {bonds: [[As1, Ga2, \"2,4\"]]}", "validation.bonds[1]: the 3rd item must be a number with a decimal point, got '2,4'")]
+    [InlineData("fixes:", "validation: {heights: [[As1, Ga2, 1.4], [As1, Ga2, 1.4, x]]}", "validation.heights[2]: has 4 items, expected 3")]
+    [InlineData("fixes:", "validation: {heights: [[As1, Ga2]]}", "validation.heights[1]: has 2 items, expected 3")]
+    [InlineData("fixes:", "validation: {heights: [[As1, Ga2, high]]}", "validation.heights[1]: the 3rd item must be a number with a decimal point, got 'high'")]
+    [InlineData("fixes:", "validation: {tolerance: 0}", "validation.tolerance: must be a positive number, got 0")]
+    [InlineData("fixes:", "validation: {tolerance: -1}", "validation.tolerance: must be a positive number")]
+    [InlineData("fixes:", "validation: {tolerance: NaN}", "validation.tolerance: must be a positive number")]
     public void Validate_NamesTheProblem(string old, string replacement, string expected)
     {
         var model = ModelLoader.Parse(SmallYaml.Replace(old, replacement));
 
         Assert.StartsWith(expected, Assert.Throws<ModelException>(model.Validate).Message);
+    }
+
+    [Fact]
+    public void Validate_NeedsAtLeastOneRow()
+    {
+        var model = ModelLoader.Parse(SmallYaml[..SmallYaml.IndexOf("  rows:", StringComparison.Ordinal)] + "  rows: []");
+
+        Assert.Equal("coordinates.rows: needs at least one row", Assert.Throws<ModelException>(model.Validate).Message);
+    }
+
+    [Theory]
+    [InlineData("validation: {table: Table II}", 0.01)]
+    [InlineData("validation: {tolerance: 0.05}", 0.05)]
+    public void Tolerance_IsOptional(string validation, double expected)
+    {
+        var model = ModelLoader.Parse(SmallYaml.Replace("fixes:", validation));
+        model.Validate();
+
+        Assert.Equal(expected, model.Validation.Tolerance);
     }
 
     [Theory]
