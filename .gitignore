@@ -1,0 +1,22 @@
+# Build output of the C# tool (repo root only; the Python output folders stay tracked)
+bin/
+obj/
+TestResults/
+/output/
+/snapshots/
+
+# Python
+.venv*/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+
+# MACE model weights
+*.model
+
+# Windows / macOS
+Thumbs.db
+desktop.ini
+.DS_Store

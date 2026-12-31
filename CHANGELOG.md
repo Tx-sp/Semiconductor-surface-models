@@ -1,10 +1,58 @@
 # Changelog
 
-## Unreleased · A0 setting for Si111 (2x1) and Miwa
+## Unreleased · Python folder
+- Moved the Python models, MACE relaxations, figures and requirements files to `python/`; run the Python commands from that folder
+- New main README for the whole repository; the old one is now `python/README.md`
+- Added `src/TROUBLESHOOTING.md` with the error messages of the C# tool
+
+## Unreleased · Clean-up
+- Core: the crystal block is checked (structure, surface, number of elements); ideal layers on a surface other than (001) stop with an error
+- Core: namespace `Model` renamed to `Structures`; removed the unused `labels` block of the model format and `CoreInfo`
+- TUI: settings class renamed to `SettingsForm`
+- TUI: Open in ASE hides the movie toolbar of ASE 3.30
+
+## Unreleased · Actions menu
+- TUI: the build screen has a list of actions (build, preview, check vs paper, save, open in ASE); nothing is built before Build is chosen
+- TUI: preview and check vs paper are own screens, the check marks every value within 0.01 Å
+- Core: optional direction (`x` or `y`) for a bond in the validation block; Ga(11)-Ga(11) of GaAs(001) beta2(2x4) is now 3.709 Å (paper 3.70)
+
+## Unreleased · Builder
+- Core: StructureBuilder with the fractional reader (symmetry copies, fixes, reference-layer completion, ideal zincblende (001) layers, A0 scaling, vacuum)
+- GaAs(001) beta2(2x4) built in C# matches the Python output (max deviation 6.1e-9 Å, same atom order)
+- TUI: build and save from the build screen; `--build` option
+
+## Unreleased · TUI
+- Renamed recipes to models (`models/`, ModelDefinition, ModelLoader)
+- TUI built
+- TUI: hidden `--snapshot <folder>` option that writes the home and build screen as HTML
+- Core: extxyz reader, `table` field in the validation block of a model (table of the paper with 
+
+
+## 2026-12-19 · `84e68b1` · added recipe format, recipe loader, structure model and extxyz writer
+- Model format (`models/`), first model GaAs(001) beta2(2x4) Garreau 1996
+- Core: model loader with checks, structure model with per-atom labels, extxyz writer
+- TUI shows how many models were loaded
+
+## 2026-12-19 · `41dbc0c` · added C# skeleton and gitignore
+- Added `SurfaceModels.sln` with `src/SurfaceModels.Core`, `src/SurfaceModels.Tui` (Spectre.Console) and `tests/SurfaceModels.Tests` (xUnit), placeholder code only
+- Added `.gitignore` again (Python + .NET entries)
+
+## 2026-12-19 · `110a6af` · comment fixes
+- Same section comments (Settings, Model) in `Si111/si111_2x1.py` and the InAs Kumpf and Miwa scripts
+
+## 2026-12-19 · `f73d49c` · Merge pull request #5 from Tx-sp/a0-scaling
+- A0 setting for Si111 (2x1) and Miwa merged into main
+
+## 2026-12-19 · `423fc81` · added A0 setting to si111 2x1 and miwa zeta(4x2), rescales the whole model
 - `Si111/si111_2x1.py` has an `A0` setting that rescales the whole model
 - `InAs/miwa_zeta4x2.py`: `A0` now also rescales the 30 reconstruction atoms and the cell, not only the added bulk layers
 
-## Unreleased · Si(111)-(7x7) DAS
+## 2026-12-18 · `8d86e09` · Merge pull request #4 from Tx-sp/si111-7x7
+- Si(111)-(7x7) models merged into main
+
+## 2026-12-18 · `e599207` · removed .gitignore from the repo
+
+## 2026-12-18 · `9f1a442` · added si111 7x7 das models (leed and ideal) and validate file
 - Added `Si111/tong_7x7.py` from Table I(a) of Tong et al. (1988)
 - Added `Si111/ideal_das_7x7.py`, the unrelaxed DAS model after Takayanagi et al. (1985) from Table I(b) of Tong et al. (dimer 2.60 Å)
 - Added `Si111/validate_tong.py` (bond lengths of Table III and Fig. 6; dimer and bulk bond for the ideal model)
