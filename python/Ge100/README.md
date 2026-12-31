@@ -10,6 +10,8 @@ All three models are built from surface x-ray diffraction coordinates; the c(4x2
 
 Layers below the tabulated ones are ideal bulk, and the cell and positions scale with `A0` (5.658 Å).
 
+Run all commands from the `python/` folder (`cd python`).
+
 ```
 python Ge100/c4x2.py
 python Ge100/validate_ge100.py

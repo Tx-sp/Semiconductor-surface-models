@@ -43,7 +43,7 @@ public class StructureBuilderTests(ITestOutputHelper output)
     [Fact]
     public void GaAs_MatchesThePythonOutput()
     {
-        var python = ExtxyzReader.Read(Path.Combine(Root, "GaAs", "output", "garreau_beta2_2x4.extxyz"));
+        var python = ExtxyzReader.Read(Path.Combine(Root, "python", "GaAs", "output", "garreau_beta2_2x4.extxyz"));
         var built = Build();
 
         Assert.Equal(50, built.Atoms.Count);

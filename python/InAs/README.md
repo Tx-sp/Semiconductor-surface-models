@@ -8,6 +8,8 @@ The coordinates are the InAs column of Table I, all 36 rows including the unnumb
 
 Settings: `A0 = 6.0583` Å is the experimental InAs value (Vurgaftman et al., 2001), since the paper gives none. `TOTAL_LAYERS` (1 to 9, default 7) chooses how many of the tabulated layers are kept; no ideal layers are added.
 
+Run all commands from the `python/` folder (`cd python`).
+
 ```
 python InAs/kumpf_c8x2.py
 ```

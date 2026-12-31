@@ -6,6 +6,8 @@ Each folder has a `relax.py` that relaxes one saved model:
 - `Si111_2x1`
 - `InAs_Kumpf_c8x2`, `InAs_Miwa_4x2`
 
+Run all commands from the `python/` folder (`cd python`).
+
 Install with `python -m pip install -r requirements.txt -r requirements-mace.txt`. This includes PyTorch with CUDA 13.2; for another CUDA version, change `cu132` in `requirements-mace.txt` first.
 
 The script reads the `.traj` file of the model, so run the generator first if you change the model. It relaxes the slab with MACE-MH-0 and MACE-MH-1 on CUDA in float64. The atoms in the two deepest layers are fixed and the cell is fixed. The settings are at the top of each script:

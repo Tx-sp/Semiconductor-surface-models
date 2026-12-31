@@ -12,7 +12,7 @@ public sealed class ExtxyzReaderTests : IDisposable
     public void Dispose() => File.Delete(_path);
 
     private static Structure ReadGaAs() =>
-        ExtxyzReader.Read(Path.Combine(RepoPaths.FindRoot(), "GaAs", "output", "garreau_beta2_2x4.extxyz"));
+        ExtxyzReader.Read(Path.Combine(RepoPaths.FindRoot(), "python", "GaAs", "output", "garreau_beta2_2x4.extxyz"));
 
     [Fact]
     public void Read_GaAsFileWrittenByAse()

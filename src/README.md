@@ -9,3 +9,4 @@ dotnet run --project src/SurfaceModels.Tui
 dotnet run --project src/SurfaceModels.Tui -- --build gaas-001-beta2-2x4-garreau1996 [--a0 x] [--layers n] [--vacuum v]
 ```
 
+If something goes wrong, see [Troubleshooting](TROUBLESHOOTING.md).

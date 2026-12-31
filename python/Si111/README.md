@@ -10,6 +10,8 @@ The 16 tabulated atoms (8 layers of 2) are Cartesian coordinates in Å and are u
 
 Settings: `TOTAL_LAYERS = 10` (at least 8). `A0 = 5.431` Å rescales the whole model (the table is in Å for this value).
 
+Run all commands from the `python/` folder (`cd python`).
+
 ```
 python Si111/si111_2x1.py
 python Si111/validate_si111.py

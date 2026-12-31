@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased · Python folder
+- Moved the Python models, MACE relaxations, figures and requirements files to `python/`; run the Python commands from that folder
+- New main README for the whole repository; the old one is now `python/README.md`
+- Added `src/TROUBLESHOOTING.md` with the error messages of the C# tool
+
 ## Unreleased · Clean-up
 - Core: the crystal block is checked (structure, surface, number of elements); ideal layers on a surface other than (001) stop with an error
 - Core: namespace `Model` renamed to `Structures`; removed the unused `labels` block of the model format and `CoreInfo`

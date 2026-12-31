@@ -13,6 +13,8 @@ Each atom is put on its ideal site `(k*sqrt(2), l*sqrt(2), m) * A0/4` and the ta
 
 Settings: `TOTAL_LAYERS = 7` (at least 5) and `A0 = 5.431` Å, the experimental Si lattice constant.
 
+Run all commands from the `python/` folder (`cd python`).
+
 ```
 python Si100/p2x1s.py
 python Si100/validate_si100.py
