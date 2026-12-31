@@ -32,7 +32,9 @@ dotnet run --project src/SurfaceModels.Tui
 
 To open a slab in the ASE viewer, Python with ASE is needed:
 
- `python -m pip install ase`. 
+ ```
+ python -m pip install ase
+ ```
 
 If error, see [Troubleshooting](src/TROUBLESHOOTING.md).
 
