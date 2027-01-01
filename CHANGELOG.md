@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased · Cell repeat and prebuilt models
+- TUI: ASE repeat and Save repeat on the build screen, `--repeat 2x3` for `--build`; a repeated file is saved as `<model id>_2x3.extxyz`
+- TUI: Browse models opens the finished slabs in `prebuilt/` on a screen of its own, only to save them or open them in ASE (first version); `--prebuild` writes them for all models
+- Core: `Structure.Repeat`, same atom order as ASE; the extxyz reader reads the `origin` column
+- Tests: the prebuilt files must be the same as a fresh build
+
 ## Unreleased · InAs(001) beta2(2x4)
 - New model InAs(001) beta2(2x4) Göthelid 1999, matches the Python output; In(11)-As(10) is 2.98 Å (paper 2.61), because In(11) is used as printed
 - Core: optional `tolerance` (Å) in the validation block for the check vs paper, 0.01 without it

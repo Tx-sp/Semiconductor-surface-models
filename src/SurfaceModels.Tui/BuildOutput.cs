@@ -7,7 +7,8 @@ using SurfaceModels.Core.Structures;
 
 namespace SurfaceModels.Tui;
 
-// Writes a built model, or builds and writes it, to output/<model id>.<format> at the repo root.
+// Writes a built model, or builds and writes it, to output/<model id>.<format> at the repo root;
+// a repeated cell goes to output/<model id>_2x3.<format>.
 public static class BuildOutput
 {
     public const string Folder = "output";
@@ -44,17 +45,21 @@ public static class BuildOutput
     }
 
     // Throws what StructureBuilder throws, and IOException or UnauthorizedAccessException when a file cannot be written.
-    public static Result BuildAndSave(string root, ModelDefinition model, BuildSettings settings, IEnumerable<string> formats)
+    public static Result BuildAndSave(string root, ModelDefinition model, BuildSettings settings, IEnumerable<string> formats,
+        CellRepeat? repeat = null)
     {
         var clock = Stopwatch.StartNew();
         var structure = StructureBuilder.Build(model, settings);
-        return Save(root, model, structure, formats) with { Seconds = clock.Elapsed.TotalSeconds };
+        return Save(root, model, structure, formats, repeat) with { Seconds = clock.Elapsed.TotalSeconds };
     }
 
-    // Writes an already built structure. Throws IOException or UnauthorizedAccessException when a file cannot be written.
-    public static Result Save(string root, ModelDefinition model, Structure structure, IEnumerable<string> formats)
+    // Writes an already built single cell, repeated if asked (null = 1 × 1). Throws IOException or UnauthorizedAccessException when a file cannot be written.
+    public static Result Save(string root, ModelDefinition model, Structure structure, IEnumerable<string> formats,
+        CellRepeat? repeat = null)
     {
         var clock = Stopwatch.StartNew();
+        repeat ??= CellRepeat.Single;
+        structure = structure.Repeat(repeat);
         var folder = Path.Combine(root, Folder);
         Directory.CreateDirectory(folder);
 
@@ -64,9 +69,10 @@ public static class BuildOutput
         {
             if (Writers.TryGetValue(format, out var write))
             {
-                var path = Path.Combine(folder, $"{model.Id}.{format}");
+                var name = $"{model.Id}{repeat.FileSuffix}.{format}";
+                var path = Path.Combine(folder, name);
                 write(path, structure);
-                files.Add(new SavedFile($"{Folder}/{model.Id}.{format}", path, new FileInfo(path).Length));
+                files.Add(new SavedFile($"{Folder}/{name}", path, new FileInfo(path).Length));
             }
             else
             {

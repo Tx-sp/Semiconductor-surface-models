@@ -2,6 +2,7 @@ using Spectre.Console;
 using Spectre.Console.Rendering;
 using SurfaceModels.Core;
 using SurfaceModels.Core.Models;
+using SurfaceModels.Core.Structures;
 using SurfaceModels.Tui;
 using SurfaceModels.Tui.Screens;
 
@@ -100,12 +101,31 @@ public class ScreenTests
     [Fact]
     public void Settings_DoNotWrapWithAllFormats()
     {
-        var settings = new SettingsForm(GaAs) { Formats = [.. SettingsForm.AllFormats] };
+        var settings = new SettingsForm(GaAs)
+        {
+            Formats = [.. SettingsForm.AllFormats],
+            AseRepeat = new CellRepeat(20, 20),
+            SaveRepeat = new CellRepeat(20, 20),
+        };
 
         var text = Render(BuildPanels.Settings(GaAs, settings, 3), BuildScreen.SettingsWidth);
 
+        var wide = Render(BuildPanels.Settings(GaAs, settings, 3), 150);
+        Assert.Equal(wide.Split('\n').Length, text.Split('\n').Length);
+        Assert.Matches(@"Save repeat\s+20 × 20\s+cells in the saved file", text);
         Assert.Contains("source 5.6526", text);
         Assert.Contains("extxyz, cif, poscar", text);
+
+        // Also next to the model panel, in the narrowest window where both fit
+        var screen = new BuildScreen(Root, GaAs);
+        screen.Change(form => (form.Formats, form.AseRepeat, form.SaveRepeat) = (settings.Formats, settings.AseRepeat, settings.SaveRepeat));
+        for (var i = 0; i < 9; i++) // from Build over Back to Formats, the widest row when selected
+            screen.HandleKey(new ConsoleKeyInfo('\0', ConsoleKey.DownArrow, false, false, false));
+        var body = Render(screen.Body(133), 133);
+        Assert.Contains(body.Split('\n'), line => line.Contains("MODEL") && line.Contains("SETTINGS"));
+        Assert.Matches(@"Format\s+extxyz, cif, poscar ", body);
+        Assert.Matches(@"ASE repeat\s+20 × 20\s+cells in the ASE viewer", body);
+        Assert.Matches(@"Save repeat\s+20 × 20\s+cells in the saved file", body);
     }
 
     [Fact]
@@ -196,24 +216,64 @@ public class ScreenTests
     [InlineData(new[] { "--build", "nope" }, "no model with id 'nope'")]
     [InlineData(new[] { "--build", "gaas-001-beta2-2x4-garreau1996", "--layers", "3" }, "at least 4 layers")]
     [InlineData(new[] { "--build", "gaas-001-beta2-2x4-garreau1996", "--a0", "5,6" }, "--a0: '5,6' is not a number")]
+    [InlineData(new[] { "--build", "gaas-001-beta2-2x4-garreau1996", "--repeat", "21x1" }, "--repeat: '21x1' is not two whole numbers from 1 to 20")]
     [InlineData(new[] { "--build", "gaas-001-beta2-2x4-garreau1996", "--size", "2" }, "unknown option '--size'")]
     public void BuildCommand_ReportsBadArguments(string[] args, string expected)
     {
-        var error = new StringWriter();
-        var original = Console.Error;
-        int code;
+        var (code, _, error) = Capture(() => BuildCommand.Run(args));
+
+        Assert.Equal(1, code);
+        Assert.Contains(expected, error);
+    }
+
+    [Fact]
+    public void PrebuildCommand_WritesOneFilePerModelAndStopsAtAWrongOne()
+    {
+        var root = Directory.CreateTempSubdirectory();
         try
         {
-            Console.SetError(error);
-            code = BuildCommand.Run(args);
+            var models = root.CreateSubdirectory("models").FullName;
+            var yaml = File.ReadAllText(Path.Combine(Root, "models", "gaas", "gaas-001-beta2-2x4-garreau1996.yaml"));
+            File.WriteAllText(Path.Combine(models, "a.yaml"), yaml);
+
+            var (code, output, _) = Capture(() => PrebuildCommand.Run(root.FullName));
+            Assert.Equal(0, code);
+            Assert.Equal("✓ prebuilt/gaas/gaas-001-beta2-2x4-garreau1996.extxyz · 50 atoms", output.Trim());
+            Assert.True(PrebuiltFiles.Exists(root.FullName, GaAs));
+
+            // Loads, but cannot be built
+            File.WriteAllText(Path.Combine(models, "b.yaml"), yaml.Replace("reader: fractional", "reader: cartesian"));
+            (code, _, var error) = Capture(() => PrebuildCommand.Run(root.FullName));
+            Assert.Equal(1, code);
+            Assert.StartsWith("! gaas-001-beta2-2x4-garreau1996: coordinates.reader 'cartesian'", error);
+
+            File.WriteAllText(Path.Combine(models, "b.yaml"), "id: x");
+            (code, _, error) = Capture(() => PrebuildCommand.Run(root.FullName));
+            Assert.Equal(1, code);
+            Assert.StartsWith("! b.yaml: ", error);
         }
         finally
         {
-            Console.SetError(original);
+            root.Delete(recursive: true);
         }
+    }
 
-        Assert.Equal(1, code);
-        Assert.Contains(expected, error.ToString());
+    // Runs a command and returns its exit code and what it printed.
+    private static (int Code, string Output, string Error) Capture(Func<int> run)
+    {
+        var (output, error) = (new StringWriter(), new StringWriter());
+        var (originalOut, originalError) = (Console.Out, Console.Error);
+        try
+        {
+            Console.SetOut(output);
+            Console.SetError(error);
+            return (run(), output.ToString(), error.ToString());
+        }
+        finally
+        {
+            Console.SetOut(originalOut);
+            Console.SetError(originalError);
+        }
     }
 
     [Theory]

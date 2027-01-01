@@ -11,9 +11,9 @@ namespace SurfaceModels.Tui.Screens;
 // the actions that need a structure are dimmed until then.
 public sealed class BuildScreen
 {
-    private const int SettingCount = 4; // A0, Layers, Vacuum, Formats; the actions follow in the same list
-    public const int SettingsWidth = 58; // fits all three formats and the source A0 without wrapping
-    private const int TopRowWidth = 122; // narrower windows get the two panels below each other
+    private const int SettingCount = 6; // A0, Layers, Vacuum, Formats, ASE repeat, Save repeat; the actions follow in the same list
+    public const int SettingsWidth = 69; // fits all three formats and the repeat hints without wrapping
+    private const int TopRowWidth = 133; // narrower windows get the two panels below each other
     private static readonly int RowCount = SettingCount + Enum.GetValues<BuildAction>().Length;
 
     private readonly string _root;
@@ -97,13 +97,7 @@ public sealed class BuildScreen
         return new Rows(parts);
     }
 
-    public IRenderable Footer()
-    {
-        var mark = _status.Mark == "" ? "" : $"[bold {Theme.Neon}]{_status.Mark}[/] ";
-        return new Rows(
-            new Markup($" {mark}[{Theme.White}]{Markup.Escape(_status.Text)}[/]"),
-            Theme.KeyHints(("↑↓", "move"), ("⏎", "select"), ("b", "back"), ("q", "quit")));
-    }
+    public IRenderable Footer() => BuildPanels.Footer(_status);
 
     // Builds with the current settings; on failure the status says why.
     public void Build()
@@ -113,7 +107,7 @@ public sealed class BuildScreen
         try
         {
             _structure = StructureBuilder.Build(_model, _settings.ForBuilder());
-            _buildStatus = ("✓", BuiltText(_structure));
+            _buildStatus = ("✓", SlabActions.Describe("built", _model, _structure));
         }
         catch (Exception e) when (e is ModelException or ArgumentException or NotImplementedException)
         {
@@ -123,16 +117,19 @@ public sealed class BuildScreen
         _status = _buildStatus;
     }
 
-    // Changes the settings. A new A0, layers or vacuum makes the build outdated; new formats do not.
+    // Changes the settings. A new A0, layers or vacuum makes the build outdated; new formats or repeats do not.
     public void Change(Action<SettingsForm> change)
     {
         var (before, formats) = (_settings.ForBuilder(), _settings.Formats.ToList());
+        var (aseRepeat, saveRepeat) = (_settings.AseRepeat, _settings.SaveRepeat);
         change(_settings);
         var outdated = _settings.ForBuilder() != before;
-        if (!outdated && _settings.Formats.SequenceEqual(formats))
+        var otherFiles = !_settings.Formats.SequenceEqual(formats) || _settings.SaveRepeat != saveRepeat;
+        if (!outdated && !otherFiles && _settings.AseRepeat == aseRepeat)
             return;
 
-        _saved = null;
+        if (outdated || otherFiles)
+            _saved = null;
         if (outdated && _buildTried)
         {
             _structure = null;
@@ -187,51 +184,17 @@ public sealed class BuildScreen
         }
     }
 
-    private string BuiltText(Structure structure)
-    {
-        var text = $"built · {structure.Atoms.Count} atoms · {BuildPanels.Formula(_model, structure)}";
-        var checks = PaperCheck.All(_model.Validation, structure);
-        return checks.Count == 0
-            ? text
-            : string.Create(CultureInfo.InvariantCulture,
-                $"{text} · {checks.Count(check => check.IsWithin)}/{checks.Count} checks within {_model.Validation.Tolerance} Å");
-    }
-
-    // Writes the built structure in the chosen formats to output/ at the repo root.
     private void Save(Structure structure)
     {
-        _saved = null;
-        try
-        {
-            var result = BuildOutput.Save(_root, _model, structure, _settings.Formats);
-            if (result.Files.Count == 0)
-            {
-                _status = ("!", $"nothing saved · {string.Join(", ", result.NotYet)} not written yet");
-                return;
-            }
-            (_saved, _showSaved) = (result, true);
-            _status = ("✓", $"saved {result.Files.Count} {(result.Files.Count == 1 ? "file" : "files")}");
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            _status = ("!", $"not saved: {e.Message}");
-        }
+        (_saved, _status) = SlabActions.Save(_root, _model, structure, _settings.Formats, _settings.SaveRepeat);
+        _showSaved = _saved is not null;
     }
 
     private void OpenInAse(Structure structure)
     {
         _status = ("", "starting ASE…"); // the first start looks for Python, which can take a few seconds
         _redraw();
-        try
-        {
-            _status = _aseViewer.Open(_model.Id, structure)
-                ? ("✓", "opened in ASE")
-                : ("!", "ASE viewer not found · install with: python -m pip install ase");
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            _status = ("!", $"not opened: {e.Message}");
-        }
+        _status = SlabActions.OpenInAse(_aseViewer, _model, structure, _settings.AseRepeat);
     }
 
     // Asks for a new value of the selected setting, below the screen.
@@ -256,6 +219,12 @@ public sealed class BuildScreen
                 case 3:
                     settings.Formats = AskFormats(settings.Formats);
                     break;
+                case 4:
+                    settings.AseRepeat = AskRepeat("ASE repeat", settings.AseRepeat);
+                    break;
+                case 5:
+                    settings.SaveRepeat = AskRepeat("Save repeat", settings.SaveRepeat);
+                    break;
             }
         });
         AnsiConsole.Cursor.Hide();
@@ -270,6 +239,12 @@ public sealed class BuildScreen
         }
         .DefaultValue(current)
         .Validate(value => isValid(value) ? ValidationResult.Success() : ValidationResult.Error($"[{Theme.Error}]{error}[/]")));
+
+    private static CellRepeat AskRepeat(string label, CellRepeat current)
+    {
+        var text = Ask($"{label}, for example 2x3", current.ToString(), text => CellRepeat.TryParse(text, out _), $"must be {CellRepeat.Rule}");
+        return CellRepeat.TryParse(text, out var repeat) ? repeat : current;
+    }
 
     private static List<string> AskFormats(List<string> current)
     {

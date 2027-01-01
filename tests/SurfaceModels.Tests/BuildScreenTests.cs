@@ -2,6 +2,7 @@ using Spectre.Console;
 using SurfaceModels.Core;
 using SurfaceModels.Core.IO;
 using SurfaceModels.Core.Models;
+using SurfaceModels.Core.Structures;
 using SurfaceModels.Tui;
 using SurfaceModels.Tui.Screens;
 
@@ -32,7 +33,7 @@ public sealed class BuildScreenTests : IDisposable
     // Moves down to an action and presses Enter.
     private static ScreenResult? Choose(BuildScreen screen, string action)
     {
-        for (var i = 0; i < 10 && !Body(screen).Contains($"❯ {action} "); i++)
+        for (var i = 0; i < 12 && !Body(screen).Contains($"❯ {action} "); i++)
             Press(screen, ConsoleKey.DownArrow);
         Assert.Contains($"❯ {action} ", Body(screen));
         return Press(screen, ConsoleKey.Enter);
@@ -127,6 +128,64 @@ public sealed class BuildScreenTests : IDisposable
     }
 
     [Fact]
+    public void Change_OfARepeatKeepsTheBuildAndThePreviewOfOneCell()
+    {
+        var screen = Open();
+        screen.Build();
+        var preview = ScreenTests.Render(screen.Preview()!.Body(Width), Width);
+
+        screen.Change(settings => (settings.AseRepeat, settings.SaveRepeat) = (new CellRepeat(2, 2), new CellRepeat(2, 3)));
+
+        Assert.Equal(BuiltStatus, Status(screen));
+        Assert.Matches(@"ASE repeat\s+2 × 2\s+cells in the ASE viewer", Body(screen));
+        Assert.Matches(@"Save repeat\s+2 × 3\s+cells in the saved file", Body(screen));
+        Assert.Equal(preview, ScreenTests.Render(screen.Preview()!.Body(Width), Width));
+    }
+
+    [Fact]
+    public void Change_OnlyTheSaveRepeatRemovesTheSavedPanel()
+    {
+        var screen = Open();
+        screen.Build();
+        Choose(screen, "Save");
+
+        screen.Change(settings => settings.AseRepeat = new CellRepeat(2, 2));
+        Assert.Contains("SAVED", Body(screen));
+
+        screen.Change(settings => settings.SaveRepeat = new CellRepeat(2, 2));
+        Assert.DoesNotContain("SAVED", Body(screen));
+    }
+
+    [Fact]
+    public void Save_RepeatedFileHasItsOwnName()
+    {
+        var screen = Open();
+        screen.Build();
+        screen.Change(settings => (settings.AseRepeat, settings.SaveRepeat) = (new CellRepeat(4, 4), new CellRepeat(2, 3)));
+
+        Choose(screen, "Save");
+
+        Assert.Equal("✓ saved 1 file · 2 × 3 · 300 atoms", Status(screen));
+        Assert.Contains($"{Id}_2x3.extxyz", Body(screen));
+        Assert.Equal(300, ExtxyzReader.Read(SavedFile.Replace(Id, $"{Id}_2x3")).Atoms.Count);
+        Assert.False(File.Exists(SavedFile));
+    }
+
+    [Fact]
+    public void OpenInAse_GetsTheRepeatedFile()
+    {
+        var screen = Open();
+        screen.Build();
+        screen.Change(settings => (settings.AseRepeat, settings.SaveRepeat) = (new CellRepeat(2, 3), new CellRepeat(4, 4)));
+
+        Choose(screen, "Open in ASE");
+
+        Assert.Equal("✓ opened in ASE · 2 × 3 · 300 atoms", Status(screen));
+        var file = Assert.Single(_starter.Started).Arguments[^1];
+        Assert.Equal(300, ExtxyzReader.Read(file).Atoms.Count);
+    }
+
+    [Fact]
     public void Change_BeforeTheFirstBuildIsNotOutdated()
     {
         var screen = Open();
@@ -156,7 +215,7 @@ public sealed class BuildScreenTests : IDisposable
     [Theory]
     [InlineData(ConsoleKey.DownArrow)]
     [InlineData(ConsoleKey.UpArrow)]
-    public void Arrows_WrapThroughAllTenRows(ConsoleKey key)
+    public void Arrows_WrapThroughAllTwelveRows(ConsoleKey key)
     {
         var screen = Open();
         var highlight = Style.Parse(Theme.Highlight).Background;
@@ -165,7 +224,7 @@ public sealed class BuildScreenTests : IDisposable
         var start = Line();
 
         var lines = new HashSet<int>();
-        for (var i = 0; i < 10; i++)
+        for (var i = 0; i < 12; i++)
         {
             Assert.True(lines.Add(Line()), "a row was selected twice");
             Press(screen, key);

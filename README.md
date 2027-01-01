@@ -38,6 +38,8 @@ To open a slab in the ASE viewer, Python with ASE is needed:
 
 If error, see [Troubleshooting](src/TROUBLESHOOTING.md).
 
+The finished models are in `prebuilt/` and can be opened with Browse models or directly in ASE.
+
 ## Models
 
 | Surface | Reconstruction | Source | C# tool | Python |

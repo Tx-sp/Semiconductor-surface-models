@@ -59,7 +59,22 @@ public sealed class ExtxyzReaderTests : IDisposable
         Assert.Equal(original.Info.ToList(), copy.Info.ToList());
     }
 
+    [Fact]
+    public void Read_Origin()
+    {
+        const string header = "4\nProperties=species:S:1:pos:R:3:origin:S:1\n";
+        File.WriteAllText(_path, header + "As 0 0 0 table\nAs 0 0 1 symmetry\nAs 0 0 2 ideal_bulk\nAs 0 0 3 inferred\n");
+
+        Assert.Equal([Origin.Table, Origin.Symmetry, Origin.IdealBulk, Origin.Inferred],
+            ExtxyzReader.Read(_path).Atoms.Select(atom => atom.Origin));
+    }
+
+    [Fact]
+    public void Read_WithoutOriginEveryAtomIsFromTheTable() =>
+        Assert.All(ReadGaAs().Atoms, atom => Assert.Equal(Origin.Table, atom.Origin));
+
     [Theory]
+    [InlineData("1\nProperties=species:S:1:pos:R:3:origin:S:1\nAs 0 0 0 Table\n", "line 3: origin 'Table' must be table")]
     [InlineData("x\n\n", "line 1: ")]
     [InlineData("2\npbc=\"T T F\"\nAs 0 0 0\n", "expected 2 atoms, found 1")]
     [InlineData("1\nLattice=\"1 2 3\"\nAs 0 0 0\n", "line 2: Lattice")]
