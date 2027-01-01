@@ -194,7 +194,7 @@ public sealed class BuildScreen
         return checks.Count == 0
             ? text
             : string.Create(CultureInfo.InvariantCulture,
-                $"{text} · {checks.Count(check => check.IsWithin)}/{checks.Count} checks within {PaperCheck.Tolerance} Å");
+                $"{text} · {checks.Count(check => check.IsWithin)}/{checks.Count} checks within {_model.Validation.Tolerance} Å");
     }
 
     // Writes the built structure in the chosen formats to output/ at the repo root.

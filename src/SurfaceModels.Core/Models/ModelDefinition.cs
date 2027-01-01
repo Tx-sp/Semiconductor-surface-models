@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace SurfaceModels.Core.Models;
 
 // One surface model, as written in a file under models/.
@@ -36,6 +38,8 @@ public class ModelDefinition
         if (!Readers.Contains(Coordinates.Reader))
             throw new ModelException($"coordinates.reader: must be one of {string.Join(" | ", Readers)}, got '{Coordinates.Reader}'");
 
+        if (Coordinates.RawRows.Count == 0)
+            throw new ModelException("coordinates.rows: needs at least one row");
         var rows = Coordinates.Rows; // parsing checks the number and type of the values
         for (var i = 0; i < Fixes.Count; i++)
         {
@@ -48,7 +52,7 @@ public class ModelDefinition
                 throw new ModelException($"fixes[{i + 1}].used: must be a number");
         }
         ValidateBulk(rows);
-        ValidateBonds();
+        ValidateValidation();
     }
 
     private void ValidateCrystal()
@@ -64,17 +68,32 @@ public class ModelDefinition
             throw new ModelException($"crystal.elements: diamond needs exactly 1 element, got [{elements}]");
     }
 
-    private void ValidateBonds()
+    private void ValidateValidation()
     {
+        if (!double.IsFinite(Validation.Tolerance) || Validation.Tolerance <= 0)
+            throw new ModelException($"validation.tolerance: must be a positive number, got {Validation.Tolerance}");
         for (var i = 0; i < Validation.Bonds.Count; i++)
         {
-            if (Validation.Bonds[i] is not { Count: > 3 } bond)
-                continue;
-            if (bond.Count > 4)
-                throw new ModelException($"validation.bonds[{i + 1}]: has {bond.Count} items, expected 3 or 4");
-            if (bond[3] is not ("x" or "y"))
-                throw new ModelException($"validation.bonds[{i + 1}]: the 4th item must be x or y, got '{bond[3]}'");
+            var (field, bond) = ($"validation.bonds[{i + 1}]", Validation.Bonds[i]);
+            if (bond is not { Count: 3 or 4 })
+                throw new ModelException($"{field}: has {bond?.Count ?? 0} items, expected 3 or 4");
+            ValidateDistance(field, bond[2]);
+            if (bond.Count == 4 && bond[3] is not ("x" or "y"))
+                throw new ModelException($"{field}: the 4th item must be x or y, got '{bond[3]}'");
         }
+        for (var i = 0; i < Validation.Heights.Count; i++)
+        {
+            var (field, height) = ($"validation.heights[{i + 1}]", Validation.Heights[i]);
+            if (height is not { Count: 3 })
+                throw new ModelException($"{field}: has {height?.Count ?? 0} items, expected 3");
+            ValidateDistance(field, height[2]);
+        }
+    }
+
+    private static void ValidateDistance(string field, string text)
+    {
+        if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) || !double.IsFinite(value))
+            throw new ModelException($"{field}: the 3rd item must be a number with a decimal point, got '{text}'");
     }
 
     private void ValidateBulk(IReadOnlyList<TableRow> rows)

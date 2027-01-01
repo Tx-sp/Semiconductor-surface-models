@@ -34,22 +34,27 @@ public class StructureBuilderTests(ITestOutputHelper output)
         bulk: {reference_layer: 1, complete_reference_layer: true, ideal_below: true}
         """;
 
-    private static ModelDefinition LoadGaAs() =>
-        ModelLoader.Load(Path.Combine(Root, "models", "gaas", "gaas-001-beta2-2x4-garreau1996.yaml"));
+    // file: path under models/, without .yaml
+    private static ModelDefinition LoadModel(string file) =>
+        ModelLoader.Load(Path.Combine(Root, "models", $"{file}.yaml"));
+
+    private static ModelDefinition LoadGaAs() => LoadModel("gaas/gaas-001-beta2-2x4-garreau1996");
 
     private static Structure Build(double a0 = A0, int layers = 7, double vacuum = 10) =>
         StructureBuilder.Build(LoadGaAs(), new BuildSettings(a0, layers, vacuum));
 
-    [Fact]
-    public void GaAs_MatchesThePythonOutput()
+    [Theory]
+    [InlineData("gaas/gaas-001-beta2-2x4-garreau1996", "GaAs/output/garreau_beta2_2x4", "Ga")]
+    [InlineData("inas/inas-001-beta2-2x4-gothelid1999", "InAs/output/gothelid_beta2_2x4", "In")]
+    public void Beta2Model_MatchesThePythonOutput(string modelFile, string pythonFile, string cation)
     {
-        var python = ExtxyzReader.Read(Path.Combine(Root, "python", "GaAs", "output", "garreau_beta2_2x4.extxyz"));
-        var built = Build();
+        var python = ExtxyzReader.Read(Path.Combine(Root, "python", $"{pythonFile}.extxyz"));
+        var model = LoadModel(modelFile);
+        var built = StructureBuilder.Build(model, BuildSettings.FromModel(model));
 
         Assert.Equal(50, built.Atoms.Count);
-        Assert.Equal(python.Atoms.Count, built.Atoms.Count);
         Assert.Equal(28, built.Atoms.Count(atom => atom.Element == "As"));
-        Assert.Equal(22, built.Atoms.Count(atom => atom.Element == "Ga"));
+        Assert.Equal(22, built.Atoms.Count(atom => atom.Element == cation));
         for (var i = 0; i < 3; i++)
         {
             Assert.Equal(python.Cell[i].X, built.Cell[i].X, 1e-6);
@@ -58,25 +63,12 @@ public class StructureBuilderTests(ITestOutputHelper output)
         }
         Assert.Equal(python.Pbc, built.Pbc);
 
-        // Each built atom takes the nearest unused Python atom of the same element and layer
-        var unused = python.Atoms.Select((atom, index) => (Atom: atom, Index: index)).ToList();
-        var maxDeviation = 0.0;
-        var sameOrder = true;
-        for (var i = 0; i < built.Atoms.Count; i++)
-        {
-            var atom = built.Atoms[i];
-            var candidates = unused.Where(entry => entry.Atom.Element == atom.Element && entry.Atom.Layer == atom.Layer).ToList();
-            Assert.True(candidates.Count > 0, $"no Python atom left for atom {i} ({atom.Element}, layer {atom.Layer})");
-            var nearest = candidates.MinBy(entry => Length(entry.Atom.Position - atom.Position));
-            var deviation = Length(nearest.Atom.Position - atom.Position);
-            Assert.True(deviation < 1e-4, $"atom {i} ({atom.SourceLabel}) is {deviation:E2} Å from the nearest Python atom");
-            maxDeviation = Math.Max(maxDeviation, deviation);
-            sameOrder &= nearest.Index == i;
-            unused.Remove(nearest);
-        }
-
+        // Same atoms in the same order; the layer is the tag in the file
+        Assert.Equal(python.Atoms.Select(atom => (atom.Element, atom.Layer)), built.Atoms.Select(atom => (atom.Element, atom.Layer)));
+        var deviations = built.Atoms.Zip(python.Atoms, (atom, other) => Length(other.Position - atom.Position)).ToList();
         output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-            $"max position deviation from the Python file: {maxDeviation:E3} Å; atom order {(sameOrder ? "matches" : "differs")}"));
+            $"max position deviation from the Python file: {deviations.Max():E3} Å"));
+        Assert.All(deviations, deviation => Assert.InRange(deviation, 0, 1e-6));
     }
 
     [Theory]
@@ -204,6 +196,20 @@ public class StructureBuilderTests(ITestOutputHelper output)
         Assert.All(checks, check => Assert.True(check.IsWithin, $"{check.Name}: {check.Difference}"));
     }
 
+    [Fact]
+    public void PaperChecks_OnlyIn11As10OfInAsIsOutsideTheTolerance()
+    {
+        var model = LoadModel("inas/inas-001-beta2-2x4-gothelid1999");
+        var checks = PaperCheck.All(model.Validation, StructureBuilder.Build(model, BuildSettings.FromModel(model)));
+
+        Assert.Equal(11, checks.Count);
+        Assert.All(checks, check => Assert.Equal(0.05, check.Tolerance));
+        var outside = Assert.Single(checks, check => !check.IsWithin); // In(11) is used as printed in the paper
+        Assert.Equal("In(11)-As(10)", outside.Name);
+        Assert.Equal(2.978, Math.Round(outside.Model!.Value, 3));
+        Assert.Equal("2.61", outside.Paper);
+    }
+
     [Theory]
     [InlineData(2.510, true)]
     [InlineData(2.5104, true)] // 0.010 after rounding to 3 decimals
@@ -212,7 +218,7 @@ public class StructureBuilderTests(ITestOutputHelper output)
     [InlineData(null, false)]
     public void PaperCheck_ComparesRoundedToThreeDecimals(double? model, bool expected)
     {
-        Assert.Equal(expected, new PaperCheck("bond", model, "2.50").IsWithin);
+        Assert.Equal(expected, new PaperCheck("bond", model, "2.50", 0.01).IsWithin);
     }
 
     [Fact]

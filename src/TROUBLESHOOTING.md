@@ -9,7 +9,6 @@ Error messages of the C# surface model builder (`SurfaceModels.Core` and `Surfac
 - [Messages in the TUI](#messages-in-the-tui)
 - [Messages of `--build`](#messages-of---build)
 - [Reading an extxyz file](#reading-an-extxyz-file)
-- [Known problems](#known-problems)
 
 ## Where errors show up
 
@@ -32,7 +31,7 @@ Model files are read when the TUI starts. Restart it after changing one.
 
 ## A model file is wrong
 
-Each message starts with the file name. Rows, fixes and bonds are counted from 1, so `coordinates.rows[3]` is the third row.
+Each message starts with the file name. Rows, fixes, bonds and heights are counted from 1, so `coordinates.rows[3]` is the third row.
 
 ### Yaml and fields
 
@@ -73,6 +72,7 @@ Required fields:
 | `coordinates.reader: must be one of …` | Use `fractional`; the other readers load but are not built yet |
 | `coordinates.columns: missing column '…'` | Add the column named in the message |
 | `coordinates.columns: a column is listed twice` | Remove the duplicate |
+| `coordinates.rows: needs at least one row` | The table is empty (`rows: []`); add the atoms |
 | `coordinates.rows[…]: has … values, expected …` | Give the row one value per column |
 | `coordinates.rows[…].…: is empty` | Fill in the element or label |
 | `coordinates.rows[…].…: '…' is not a number` | Use a plain number with a decimal point |
@@ -91,8 +91,11 @@ Required fields:
 | `bulk.reference_layer: must be 1 or more, got …` | Layers are counted from 1 |
 | `bulk.reference_layer: no row is in layer …` | Choose a layer that is in the table |
 | `bulk.reference_layer: layer … has more than one element (…)` | Choose a layer with one element |
-| `validation.bonds[…]: has … items, expected 3 or 4` | Remove the extra items |
+| `validation.bonds[…]: has … items, expected 3 or 4` | Give two labels and the value, and a direction if needed |
 | `validation.bonds[…]: the 4th item must be x or y, got …` | Use `x` or `y`, or leave the direction out |
+| `validation.heights[…]: has … items, expected 3` | Give two labels and the value |
+| `validation.bonds[…]: the 3rd item must be a number with a decimal point, got …` (same for `validation.heights`) | Give the value in Å, for example `2.51` |
+| `validation.tolerance: must be a positive number, got …` | Give a value in Å, for example `0.05`, or leave it out to use 0.01 |
 
 ## A model loads but is not built
 
@@ -146,7 +149,7 @@ These are only found when the model is built.
 | `no reference values` | The model has nothing to compare with the paper | Add a `validation` block if the paper gives values |
 | `coming soon` | This part is not made yet | |
 
-In the check against the paper, `!` marks a value that is more than 0.01 Å off or could not be calculated. `–` means that no such atom pair was found; check the labels in the `validation` block.
+In the check against the paper, `!` marks a value that is more than 0.01 Å off or could not be calculated. A model can set another limit with `tolerance` (in Å) in its `validation` block. `–` means that no such atom pair was found; check the labels in the `validation` block.
 
 ## Messages of `--build`
 
@@ -179,8 +182,3 @@ Only the tests read extxyz files for now, so these do not appear in the TUI. Eac
 | `line 2: pbc needs 3 values` | For example `pbc="T T F"` is correct |
 | `line …: has … values, expected …` | An atom line is too short or too long |
 | `line …: '…' is not a number` or `is not a whole number` | Wrong value in that line |
-
-## Known problems
-
-- **`Sequence contains no elements`, and the program closes:** the table is empty (`rows: []`) and the model has no reference layer. Add at least one row.
-- **A bond or height is missing from the check, without a message:** the entry in the `validation` block has the wrong number of items. A bond needs 3 items, or 4 with a direction; a height needs 3.

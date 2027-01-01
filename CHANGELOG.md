@@ -1,31 +1,44 @@
 # Changelog
 
-## Unreleased · Python folder
+## Unreleased · InAs(001) beta2(2x4)
+- New model InAs(001) beta2(2x4) Göthelid 1999, matches the Python output; In(11)-As(10) is 2.98 Å (paper 2.61), because In(11) is used as printed
+- Core: optional `tolerance` (Å) in the validation block for the check vs paper, 0.01 without it
+- Core: an empty table and wrong `bonds` or `heights` entries stop with a message that names the field
+- Tests: GaAs and InAs share one comparison with the Python output (same atom order, positions within 1e-6 Å)
+- README and `src/TROUBLESHOOTING.md` updated for the new model, the new messages and `tolerance`
+
+## 2026-12-31 · `6a3a368` · Fix formatting of ASE installation command
+- README: ASE install command in its own code block
+
+## 2026-12-31 · `4f3f718` · Merge pull request #6 from Tx-sp/csharp-core
+- C# tool and the `python/` folder merged into main
+
+## 2026-12-31 · `536be0c` · Moved Python models to python/, new main README
 - Moved the Python models, MACE relaxations, figures and requirements files to `python/`; run the Python commands from that folder
 - New main README for the whole repository; the old one is now `python/README.md`
-- Added `src/TROUBLESHOOTING.md` with the error messages of the C# tool
 
-## Unreleased · Clean-up
+## 2026-12-31 · `0194218` · Fixes #2 + Final Troubleshooting
+- Added `src/TROUBLESHOOTING.md` with the error messages of the C# tool
 - Core: the crystal block is checked (structure, surface, number of elements); ideal layers on a surface other than (001) stop with an error
 - Core: namespace `Model` renamed to `Structures`; removed the unused `labels` block of the model format and `CoreInfo`
 - TUI: settings class renamed to `SettingsForm`
 - TUI: Open in ASE hides the movie toolbar of ASE 3.30
 
-## Unreleased · Actions menu
+## 2026-12-31 · `bde7274` · Work and Fixes #1
 - TUI: the build screen has a list of actions (build, preview, check vs paper, save, open in ASE); nothing is built before Build is chosen
 - TUI: preview and check vs paper are own screens, the check marks every value within 0.01 Å
 - Core: optional direction (`x` or `y`) for a bond in the validation block; Ga(11)-Ga(11) of GaAs(001) beta2(2x4) is now 3.709 Å (paper 3.70)
 
-## Unreleased · Builder
+## 2026-12-21 · `225a270` · added structure builder (fractional reader), build and save in the TUI, --build option
 - Core: StructureBuilder with the fractional reader (symmetry copies, fixes, reference-layer completion, ideal zincblende (001) layers, A0 scaling, vacuum)
 - GaAs(001) beta2(2x4) built in C# matches the Python output (max deviation 6.1e-9 Å, same atom order)
 - TUI: build and save from the build screen; `--build` option
 
-## Unreleased · TUI
+## 2026-12-20 · `99c64b6` · renamed recipes to models, added TUI look, atom preview and extxyz reader
 - Renamed recipes to models (`models/`, ModelDefinition, ModelLoader)
 - TUI built
 - TUI: hidden `--snapshot <folder>` option that writes the home and build screen as HTML
-- Core: extxyz reader, `table` field in the validation block of a model (table of the paper with 
+- Core: extxyz reader, `table` field in the validation block of a model (table of the paper with the bond lengths)
 
 
 ## 2026-12-19 · `84e68b1` · added recipe format, recipe loader, structure model and extxyz writer

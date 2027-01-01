@@ -1,0 +1,77 @@
+# InAs(001) beta2(2x4) surface model; one model per file, read by SurfaceModels.Core.
+
+id: inas-001-beta2-2x4-gothelid1999
+material: InAs
+surface_name: "(001)"
+reconstruction: beta2(2x4)
+variant: null
+name: InAs(001) beta2(2x4), Göthelid 1999
+
+source:
+  citation: M. Göthelid et al., Phys. Rev. B 59, 15285 (1999)
+  doi: 10.1103/PhysRevB.59.15285
+  table: Table I
+  method: SXRD
+
+crystal:
+  structure: zincblende
+  elements: [In, As]           # cation, anion
+  surface: "001"
+  a0: 6.0584
+
+cell:                          # in surface units a = a0/sqrt(2)
+  a1: [2, 0]
+  a2: [0, 4]
+
+coordinates:
+  reader: fractional
+  xy_units: cell
+  z_units: a0
+  z_direction: up
+  columns: [label, element, layer, x, y, z, mirror_x]
+  rows:
+    - [As(1),  As, 1, 0.355, 0.257, 0.805, 0.50]
+    - [In(2),  In, 2, 0.277, 0.165, 0.465, 0.50]
+    - [In(3),  In, 2, 0.271, 0.375, 0.518, 0.50]
+    - [As(4),  As, 3, 0.500, 0.117, 0.218, 0.50]
+    - [As(5),  As, 3, 0.000, 0.127, 0.287, 0.50]
+    - [As(6),  As, 3, 0.000, 0.375, 0.234, 0.50]
+    - [As(7),  As, 3, 0.500, 0.375, 0.275, 0.50]
+    - [As(10), As, 3, 0.110, 0.875, 0.299, 0.25]
+    - [In(11), In, 4, 0.021, 0.739, 0.020, 0.25]   # y as printed; 0.761 (flipped sign) fits Table II better
+
+symmetry:
+  plane_group: null
+  ops:                         # nested loops, first listed = outer loop (same atom order as the Python script)
+    - mirror: {axis: x, at: column mirror_x}  # x -> 2m - x, m per row
+    - mirror: {axis: y, at: 0.375}            # y -> 0.75 - y
+
+bulk:
+  reference_layer: 4         # layer whose ideal sites define the stacking (partly tabulated here)
+  reference_offset: [0, 0]   # lateral offset of that layer's ideal sites, in units of a = a0/sqrt(2)
+  reference_z: 0.0           # height of that layer, in the coordinates' z units (a0)
+  complete_reference_layer: true   # fill the empty ideal sites of the reference layer
+  ideal_below: true          # add ideal layers below down to total_layers
+
+defaults:                      # what the TUI shows
+  total_layers: 7
+  min_layers: 4
+  vacuum: 10.0
+  formats: [extxyz, cif]
+
+validation:
+  table: Table II
+  tolerance: 0.05              # Å; the rounded values of Table I give Table II only within about 0.05
+  bonds:
+    - [As(1), As(1), 2.47]
+    - [As(10), As(10), 2.44]
+    - [In(2), As(4), 2.60]
+    - [In(2), As(5), 2.72]
+    - [As(1), In(2), 2.70]
+    - [As(1), In(3), 2.77]
+    - [In(11), As(10), 2.61]
+    - [In(11), In(11), 3.97, x]   # x: the pair along x; the pair along y can be shorter
+  heights:
+    - [As(1), In(2), 2.09]
+    - [As(5), As(4), 0.42]
+    - [As(7), As(6), 0.25]

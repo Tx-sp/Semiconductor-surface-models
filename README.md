@@ -1,6 +1,6 @@
 # Reconstructed Semiconductor Surfaces
 
-> **Work in progress.** The C# tool is a first version and GaAs(001) beta2(2x4) is the only model in it so far. All other models are ready to use from the [Python scripts](python/README.md).
+> **Work in progress.** The C# tool is a first version and GaAs(001) beta2(2x4) and InAs(001) beta2(2x4) are the only models in it so far. All other models are ready to use from the [Python scripts](python/README.md).
 
 Atomic models of reconstructed Si, Ge, InAs and GaAs surfaces, built from published structural data. They are meant as starting geometries for DFT and machine-learning calculations.
 
@@ -43,7 +43,7 @@ If error, see [Troubleshooting](src/TROUBLESHOOTING.md).
 | Surface | Reconstruction | Source | C# tool | Python |
 | --- | --- | --- | --- | --- |
 | GaAs(001) | beta2(2x4) | Garreau et al. (1996) | yes | [GaAs](python/GaAs/README.md) |
-| InAs(001) | beta2(2x4) | Göthelid et al. (1999) | in progress | [InAs](python/InAs/README.md) |
+| InAs(001) | beta2(2x4) | Göthelid et al. (1999) | yes | [InAs](python/InAs/README.md) |
 | InAs(001) | c(8x2) | Kumpf et al. (2001) | in progress | [InAs](python/InAs/README.md) |
 | InAs(001) | zeta(4x2) | Miwa et al. (2003) | in progress | [InAs](python/InAs/README.md) |
 | Si(100) | p(2x1)s, p(2x1)a, p(2x2), c(4x2) | Ramstad et al. (1995) | in progress | [Si100](python/Si100/README.md) |
