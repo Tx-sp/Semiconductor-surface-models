@@ -8,6 +8,7 @@ Error messages of the C# surface model builder (`SurfaceModels.Core` and `Surfac
 - [A model loads but is not built](#a-model-loads-but-is-not-built)
 - [Messages in the TUI](#messages-in-the-tui)
 - [Messages of `--build`](#messages-of---build)
+- [Messages of `--prebuild`](#messages-of---prebuild)
 - [Reading an extxyz file](#reading-an-extxyz-file)
 
 ## Where errors show up
@@ -25,7 +26,7 @@ Model files are read when the TUI starts. Restart it after changing one.
 | Message | Cause | Fix |
 | --- | --- | --- |
 | `The TUI needs a real terminal.` | Input or output is redirected | Run it directly in a terminal, or use `--build` |
-| `Usage: SurfaceModels.Tui …` | Unknown start option | Start without options, or with `--build` |
+| `Usage: SurfaceModels.Tui …` | Unknown start option | Start without options, or with `--build` or `--prebuild` |
 | `SurfaceModels.sln not found in any folder above …` | The program was moved out of the repo | Run it from the repo with `dotnet run`. The TUI still opens, without models |
 | `…: model folder not found` | There is no `models/` folder at the repo root | Restore the folder. The TUI still opens, without models |
 
@@ -145,6 +146,10 @@ These are only found when the model is built.
 | `! not opened: …` | The temporary file for ASE could not be written | Check the free space and access to the temp folder |
 | `not a valid number` | The input is not a number | Type it again |
 | `must be larger than 0`, `must be at least …`, `must be 0 or more` | The A0, layers or vacuum value is out of range | Type it again |
+| `must be two whole numbers from 1 to 20, for example 2x3` | The ASE repeat or Save repeat is not valid | Type it again; `2 3` and `2×3` also work |
+| `! prebuilt file not opened: …` | The file in `prebuilt/` cannot be read; the reason follows, see [Reading an extxyz file](#reading-an-extxyz-file) | Use Build a model, or write the file again with `--prebuild` |
+| `! prebuilt file is out of date · use Build a model` | The A0, layers, vacuum or fixes in the yaml were changed after the file was written | Use Build a model, or write the file again with `--prebuild` |
+| `no prebuilt models` | No loaded model has a file in `prebuilt/` | Run `--prebuild`, and look for red lines on the home screen |
 | `no models found` | No model could be loaded | Look for red lines on the home screen |
 | `no reference values` | The model has nothing to compare with the paper | Add a `validation` block if the paper gives values |
 | `coming soon` | This part is not made yet | |
@@ -154,21 +159,36 @@ In the check against the paper, `!` marks a value that is more than 0.01 Å off 
 ## Messages of `--build`
 
 ```
-dotnet run --project src/SurfaceModels.Tui -- --build <model id> [--a0 x] [--layers n] [--vacuum v]
+dotnet run --project src/SurfaceModels.Tui -- --build <model id> [--a0 x] [--layers n] [--vacuum v] [--repeat 2x3]
 ```
 
 | Message | Fix |
 | --- | --- |
 | `! usage: --build …` | Give a model id after `--build` |
 | `! no model with id '…'; known: …` | Use one of the ids in the message |
-| `! unknown option '…'` | Use only `--a0`, `--layers` and `--vacuum` |
+| `! unknown option '…'` | Use only `--a0`, `--layers`, `--vacuum` and `--repeat` |
 | `! …: needs a value` | Give a value after the option |
 | `! …: '…' is not a number` | Use a decimal point |
 | `! …: '…' is not a whole number` | Use a whole number for `--layers` |
+| `! --repeat: '…' is not two whole numbers from 1 to 20, for example 2x3` | Give both numbers, without spaces or in quotes |
+
+## Messages of `--prebuild`
+
+```
+dotnet run --project src/SurfaceModels.Tui -- --prebuild
+```
+
+It builds all models and writes them to `prebuilt/`. It stops at the first problem with exit code 1; files written before that stay.
+
+| Message | Fix |
+| --- | --- |
+| `! ….yaml: …` | That model file is wrong, see [A model file is wrong](#a-model-file-is-wrong) |
+| `! <model id>: …` | That model cannot be built, see [A model loads but is not built](#a-model-loads-but-is-not-built) |
+| Test message `prebuilt/… is missing` or `prebuilt/… differs from a fresh build` | Run `--prebuild` and commit the files |
 
 ## Reading an extxyz file
 
-Only the tests read extxyz files for now, so these do not appear in the TUI. Each message starts with the file name.
+In the TUI these appear after `! prebuilt file not opened:`. Each message starts with the file name.
 
 | Message | Cause |
 | --- | --- |
@@ -181,4 +201,6 @@ Only the tests read extxyz files for now, so these do not appear in the TUI. Eac
 | `line 2: pos needs 3 columns` | Not exactly x, y and z |
 | `line 2: pbc needs 3 values` | For example `pbc="T T F"` is correct |
 | `line …: has … values, expected …` | An atom line is too short or too long |
+| `line …: origin '…' must be table, symmetry, ideal_bulk or inferred` | Wrong value in the `origin` column |
+| `… has no atoms` | The prebuilt file is empty (0 atoms) |
 | `line …: '…' is not a number` or `is not a whole number` | Wrong value in that line |

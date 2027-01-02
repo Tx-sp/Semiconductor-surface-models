@@ -103,8 +103,23 @@ public static partial class ExtxyzReader
             Layer = Integer("tags"),
             SourceLabel = columns.TryGetValue("source_label", out var label) && values[label] != "_" ? values[label] : "",
             TableRow = Integer("table_row"),
-            Origin = Origin.Table, // the file does not say which atoms are ideal
+            Origin = ParseOrigin(),
         };
+
+        Origin ParseOrigin()
+        {
+            if (!columns.TryGetValue("origin", out var column))
+                return Origin.Table; // e.g. the Python files, which do not say which atoms are ideal
+            return values[column] switch
+            {
+                "table" => Origin.Table,
+                "symmetry" => Origin.Symmetry,
+                "ideal_bulk" => Origin.IdealBulk,
+                "inferred" => Origin.Inferred,
+                _ => throw new FormatException(
+                    $"line {lineNumber}: origin '{values[column]}' must be table, symmetry, ideal_bulk or inferred"),
+            };
+        }
 
         int Integer(string name)
         {

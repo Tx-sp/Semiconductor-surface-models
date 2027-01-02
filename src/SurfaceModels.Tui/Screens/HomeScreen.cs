@@ -13,7 +13,7 @@ public sealed class HomeScreen(string root, IReadOnlyList<ModelDefinition> model
     [
         ("Build a model", "pick a model, set A0, layers, vacuum"),
         ("Paste a table", "turn published coordinates into a model"),
-        ("Browse models", "sources, cells and fixes"),
+        ("Browse models", "open finished models, no build needed"),
         ("Settings", "output folder, formats"),
     ];
 
@@ -68,8 +68,13 @@ public sealed class HomeScreen(string root, IReadOnlyList<ModelDefinition> model
 
     private ScreenResult Open()
     {
-        if (_selected == 0)
-            return new PickerScreen(root, models).Run();
+        switch (_selected)
+        {
+            case 0:
+                return new PickerScreen(root, models).Run();
+            case 2:
+                return new PickerScreen(root, models, browse: true).Run();
+        }
 
         var panel = Theme.Panel(new Markup($"[{Theme.White}]coming soon[/]"), Cards[_selected].Title, 1, 1, active: true);
         new Viewport().Draw(panel, Theme.KeyHints(("any key", "back")));

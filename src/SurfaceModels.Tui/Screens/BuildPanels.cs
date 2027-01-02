@@ -37,6 +37,8 @@ public static class BuildPanels
             ("Layers", Format($"{settings.Layers}"), Format($"min {settings.MinLayers}")),
             ("Vacuum", Format($"{settings.Vacuum:0.0##}"), "Å each side"),
             ("Format", string.Join(", ", settings.Formats), ""),
+            ("ASE repeat", settings.AseRepeat.Display, "cells in the ASE viewer"),
+            ("Save repeat", settings.SaveRepeat.Display, "cells in the saved file"),
         ];
 
         var table = Theme.SimpleTable().HideHeaders()
@@ -66,15 +68,39 @@ public static class BuildPanels
             (BuildAction.Back, "Back", "pick another model"),
         ];
 
+        return ActionList(rows.Select(row =>
+            (row.Name, row.Description, row.Action == selected, isBuilt || row.Action is BuildAction.Build or BuildAction.Back)));
+    }
+
+    // Without a usable prebuilt slab only Back is available.
+    public static Panel BrowseActions(BrowseAction selected, bool hasSlab) => ActionList(
+    [
+        ("Save", $"write extxyz to {BuildOutput.Folder}/", selected == BrowseAction.Save, hasSlab),
+        ("Open in ASE", "open the slab in the ASE viewer", selected == BrowseAction.OpenInAse, hasSlab),
+        ("Back", "pick another model", selected == BrowseAction.Back, true),
+    ]);
+
+    // Status line and key hints of the build and browse screens.
+    public static Rows Footer((string Mark, string Text) status)
+    {
+        var mark = status.Mark == "" ? "" : $"[bold {Theme.Neon}]{status.Mark}[/] ";
+        return new Rows(
+            new Markup($" {mark}{White(status.Text)}"),
+            Theme.KeyHints(("↑↓", "move"), ("⏎", "select"), ("b", "back"), ("q", "quit")));
+    }
+
+    private static Panel ActionList(IEnumerable<(string Name, string Description, bool IsSelected, bool IsAvailable)> rows)
+    {
         var grid = LabelGrid();
-        foreach (var (action, name, description) in rows)
+        var active = false;
+        foreach (var (name, description, isSelected, isAvailable) in rows)
         {
-            var isAvailable = isBuilt || action is BuildAction.Build or BuildAction.Back;
+            active |= isSelected;
             grid.AddRow(
-                new Markup(action == selected ? $"[{Theme.Highlight}] ❯ {name} [/]" : isAvailable ? White($"   {name} ") : Dim($"   {name} ")),
+                new Markup(isSelected ? $"[{Theme.Highlight}] ❯ {name} [/]" : isAvailable ? White($"   {name} ") : Dim($"   {name} ")),
                 new Markup(Dim(description)));
         }
-        return Theme.Panel(grid, "ACTIONS", 1, 0, active: selected is not null);
+        return Theme.Panel(grid, "ACTIONS", 1, 0, active);
     }
 
     // One line per written file and per format without a writer.

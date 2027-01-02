@@ -4,10 +4,12 @@ using SurfaceModels.Core.Models;
 
 namespace SurfaceModels.Tui.Screens;
 
-// List of all models, grouped like the library; Enter opens the build screen.
-public sealed class PickerScreen(string root, IEnumerable<ModelDefinition> models)
+// List of models, grouped like the library; Enter opens the build screen, or the browse screen.
+// browse: only the models with a prebuilt file, opened in the browse screen.
+public sealed class PickerScreen(string root, IEnumerable<ModelDefinition> models, bool browse = false)
 {
-    private readonly List<ModelDefinition> _models = ModelNames.Sorted(models).ToList();
+    private readonly List<ModelDefinition> _models =
+        ModelNames.Sorted(models.Where(model => !browse || PrebuiltFiles.Exists(root, model))).ToList();
     private readonly Viewport _viewport = new();
     private int _selected;
 
@@ -26,7 +28,7 @@ public sealed class PickerScreen(string root, IEnumerable<ModelDefinition> model
                     _selected = (_selected + 1) % _models.Count;
                     break;
                 case ConsoleKey.Enter when _models.Count > 0:
-                    if (new BuildScreen(root, _models[_selected]).Run() == ScreenResult.Quit)
+                    if (Open(_models[_selected]) == ScreenResult.Quit)
                         return ScreenResult.Quit;
                     break;
                 case ConsoleKey.B:
@@ -38,13 +40,16 @@ public sealed class PickerScreen(string root, IEnumerable<ModelDefinition> model
         }
     }
 
+    private ScreenResult Open(ModelDefinition model) =>
+        browse ? new BrowseScreen(root, model).Run() : new BuildScreen(root, model).Run();
+
     // The list and the line number of the selected model in it.
     public (IRenderable Body, int SelectedLine) Body()
     {
-        var lines = new List<IRenderable> { Theme.Breadcrumb("SURFACE MODELS", "Build a model"), Text.Empty };
+        var lines = new List<IRenderable> { Theme.Breadcrumb("SURFACE MODELS", browse ? "Browse models" : "Build a model"), Text.Empty };
         var selectedLine = 0;
         if (_models.Count == 0)
-            lines.Add(Line($"[{Theme.Dim}]no models found[/]"));
+            lines.Add(Line($"[{Theme.Dim}]{(browse ? "no prebuilt models" : "no models found")}[/]"));
 
         for (var i = 0; i < _models.Count; i++)
         {
